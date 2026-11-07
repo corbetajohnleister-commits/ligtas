@@ -1,6 +1,6 @@
 # Ligtas Emergency Management System
 
-Phase 0 provides the shared UI foundation, a local-only component gallery, and development tooling. Domain screens and workflows follow the supplied build brief in later phases.
+Ligtas is a Laravel emergency management application with Resident, Barangay Admin, and Municipal Admin portals. The sidebar destinations are routed to live pages for households, evacuation centers, evacuees, alerts, concerns, resources, reports, and center status. The local demo database includes reference centers, evacuees, alerts, and stock.
 
 ## Local setup
 

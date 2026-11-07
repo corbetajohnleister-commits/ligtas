@@ -2,11 +2,17 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AlertController;
 use App\Http\Controllers\Auth\AdminAccountController;
 use App\Http\Controllers\Auth\AdminInvitationController;
 use App\Http\Controllers\Auth\ResidentRegistrationController;
 use App\Http\Controllers\CenterDirectoryController;
 use App\Http\Controllers\CenterFinderController;
+use App\Http\Controllers\EvacueeController;
+use App\Http\Controllers\PortalOverviewController;
+use App\Http\Controllers\ResidentConcernController;
+use App\Http\Controllers\ResidentHouseholdController;
+use App\Http\Controllers\ResourceController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/centers', [CenterFinderController::class, 'index'])->name('centers.index');
@@ -26,21 +32,53 @@ Route::middleware('guest')->group(function (): void {
 });
 
 Route::middleware(['auth', 'active', 'session.limits'])->group(function (): void {
-    Route::view('/resident/home', 'pages.auth.portal-home', ['role' => 'resident'])
+    Route::get('/resident/home', [PortalOverviewController::class, 'resident'])
         ->middleware(['verified', 'role:resident'])->name('resident.home');
     Route::get('/resident/centers', [CenterFinderController::class, 'resident'])
         ->middleware(['verified', 'role:resident'])->name('resident.centers.index');
-    Route::view('/barangay/dashboard', 'pages.auth.portal-home', ['role' => 'barangay_admin'])
+    Route::middleware(['verified', 'role:resident'])->group(function (): void {
+        Route::get('/resident/alerts', [AlertController::class, 'resident'])->name('resident.alerts.index');
+        Route::get('/resident/concerns', [ResidentConcernController::class, 'index'])->name('resident.concerns.index');
+        Route::post('/resident/concerns', [ResidentConcernController::class, 'store'])->name('resident.concerns.store');
+        Route::get('/resident/household', [ResidentHouseholdController::class, 'show'])->name('resident.household.show');
+        Route::post('/resident/household', [ResidentHouseholdController::class, 'update'])->name('resident.household.update');
+        Route::post('/resident/household/members', [ResidentHouseholdController::class, 'addMember'])->name('resident.household.members.store');
+        Route::post('/resident/household/members/{member}', [ResidentHouseholdController::class, 'updateMember'])->name('resident.household.members.update');
+    });
+    Route::get('/barangay/dashboard', [PortalOverviewController::class, 'barangayDashboard'])
         ->middleware('role:barangay_admin')->name('barangay.dashboard');
     Route::get('/barangay/centers', [CenterDirectoryController::class, 'barangay'])
         ->middleware('role:barangay_admin')->name('barangay.centers.index');
     Route::post('/barangay/centers/{center}', [CenterDirectoryController::class, 'update'])
         ->middleware('role:barangay_admin')->name('barangay.centers.update');
-    Route::view('/municipal/dashboard', 'pages.auth.portal-home', ['role' => 'municipal_admin'])
+    Route::middleware('role:barangay_admin')->group(function (): void {
+        Route::get('/barangay/alerts', [AlertController::class, 'barangay'])->name('barangay.alerts.index');
+        Route::post('/barangay/alerts', [AlertController::class, 'publish'])->name('barangay.alerts.publish');
+        Route::post('/barangay/alerts/{alert}/withdraw', [AlertController::class, 'withdraw'])->name('barangay.alerts.withdraw');
+        Route::get('/barangay/resources', [ResourceController::class, 'index'])->name('barangay.resources.index');
+        Route::post('/barangay/resources', [ResourceController::class, 'store'])->name('barangay.resources.store');
+        Route::post('/barangay/resources/{item}/transactions', [ResourceController::class, 'transact'])->name('barangay.resources.transact');
+        Route::get('/barangay/map', [PortalOverviewController::class, 'barangayMap'])->name('barangay.map.index');
+        Route::get('/barangay/reports', [PortalOverviewController::class, 'barangayReports'])->name('barangay.reports.index');
+        Route::get('/barangay/evacuees', [EvacueeController::class, 'barangay'])->name('barangay.evacuees.index');
+        Route::post('/barangay/evacuees/register', [EvacueeController::class, 'register'])->name('barangay.evacuees.register');
+        Route::post('/barangay/evacuees/households/{household}/check-in', [EvacueeController::class, 'checkIn'])->name('barangay.evacuees.checkin');
+        Route::post('/barangay/evacuees/{checkin}/check-out', [EvacueeController::class, 'checkOut'])->name('barangay.evacuees.checkout');
+    });
+    Route::get('/municipal/dashboard', [PortalOverviewController::class, 'municipalDashboard'])
         ->middleware('role:municipal_admin')->name('municipal.dashboard');
     Route::get('/municipal/centers', [CenterDirectoryController::class, 'municipal'])
         ->middleware('role:municipal_admin')->name('municipal.centers.index');
+    Route::get('/municipal/evacuees', [EvacueeController::class, 'municipal'])
+        ->middleware('role:municipal_admin')->name('municipal.evacuees.index');
+    Route::get('/municipal/map', [PortalOverviewController::class, 'municipalMap'])
+        ->middleware('role:municipal_admin')->name('municipal.map.index');
+    Route::get('/municipal/reports', [PortalOverviewController::class, 'municipalReports'])
+        ->middleware('role:municipal_admin')->name('municipal.reports.index');
     Route::middleware('role:municipal_admin')->group(function (): void {
+        Route::get('/municipal/alerts', [AlertController::class, 'municipal'])->name('municipal.alerts.index');
+        Route::post('/municipal/alerts', [AlertController::class, 'publish'])->name('municipal.alerts.publish');
+        Route::post('/municipal/alerts/{alert}/withdraw', [AlertController::class, 'withdraw'])->name('municipal.alerts.withdraw');
         Route::get('/municipal/accounts', [AdminAccountController::class, 'index'])->name('municipal.accounts.index');
         Route::post('/municipal/accounts/{user}/suspend', [AdminAccountController::class, 'suspend'])->name('municipal.accounts.suspend');
         Route::post('/municipal/accounts/{user}/reinstate', [AdminAccountController::class, 'reinstate'])->name('municipal.accounts.reinstate');

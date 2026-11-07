@@ -16,5 +16,6 @@ class DatabaseSeeder extends Seeder
 
         $this->call(GeographySeeder::class);
         $this->call(ReferenceHouseholdsSeeder::class);
+        $this->call(ReferenceOperationsSeeder::class);
     }
 }

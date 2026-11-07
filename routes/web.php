@@ -12,6 +12,7 @@ use App\Http\Controllers\CenterTransferController;
 use App\Http\Controllers\ConcernManagementController;
 use App\Http\Controllers\EvacueeController;
 use App\Http\Controllers\PortalOverviewController;
+use App\Http\Controllers\ReportExportController;
 use App\Http\Controllers\ResidentConcernController;
 use App\Http\Controllers\ResidentHouseholdController;
 use App\Http\Controllers\ResourceController;
@@ -69,6 +70,7 @@ Route::middleware(['auth', 'active', 'session.limits'])->group(function (): void
         Route::post('/barangay/supply-requests/{supplyRequest}/fulfill', [SupplyRequestController::class, 'fulfill'])->name('barangay.supply-requests.fulfill');
         Route::get('/barangay/map', [PortalOverviewController::class, 'barangayMap'])->name('barangay.map.index');
         Route::get('/barangay/reports', [PortalOverviewController::class, 'barangayReports'])->name('barangay.reports.index');
+        Route::get('/barangay/reports/export', [ReportExportController::class, 'barangay'])->name('barangay.reports.export');
         Route::post('/barangay/concerns/{concern}', [ConcernManagementController::class, 'barangay'])->name('barangay.concerns.update');
         Route::get('/barangay/evacuees', [EvacueeController::class, 'barangay'])->name('barangay.evacuees.index');
         Route::post('/barangay/evacuees/register', [EvacueeController::class, 'register'])->name('barangay.evacuees.register');
@@ -92,6 +94,8 @@ Route::middleware(['auth', 'active', 'session.limits'])->group(function (): void
         ->middleware('role:municipal_admin')->name('municipal.map.index');
     Route::get('/municipal/reports', [PortalOverviewController::class, 'municipalReports'])
         ->middleware('role:municipal_admin')->name('municipal.reports.index');
+    Route::get('/municipal/reports/export', [ReportExportController::class, 'municipal'])
+        ->middleware('role:municipal_admin')->name('municipal.reports.export');
     Route::post('/municipal/concerns/{concern}', [ConcernManagementController::class, 'municipal'])
         ->middleware('role:municipal_admin')->name('municipal.concerns.update');
     Route::middleware('role:municipal_admin')->group(function (): void {

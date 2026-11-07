@@ -2,6 +2,7 @@
     <p class="text-xs font-bold uppercase tracking-wide text-primary">{{ $role->value === 'barangay_admin' ? 'Barangay operations' : 'Municipal coordination' }}</p>
     <h1 class="font-heading mt-2 text-3xl font-extrabold">{{ $section === 'dashboard' ? 'Dashboard' : ($section === 'map' ? 'Live map' : 'Reports') }}</h1>
     <p class="mt-2 text-sm text-muted">{{ $section === 'map' ? 'Live center occupancy on an illustrative demo map. Markers are not verified routes or emergency directions.' : 'Live figures from centers in your assigned scope.' }}</p>
+    @if($section === 'reports')<div class="mt-5 flex flex-wrap gap-3"><a class="ui-button ui-button-primary" href="{{ $role->value === 'barangay_admin' ? route('barangay.reports.export', ['type' => 'centers']) : route('municipal.reports.export', ['type' => 'centers']) }}">Export centers CSV</a><a class="ui-button ui-button-primary" href="{{ $role->value === 'barangay_admin' ? route('barangay.reports.export', ['type' => 'concerns']) : route('municipal.reports.export', ['type' => 'concerns']) }}">Export concerns CSV</a></div>@endif
     @if(session('status'))<p role="status" class="ui-card mt-5 p-4 text-sm">{{ session('status') }}</p>@endif
     @if($errors->any())<p role="alert" class="mt-5 text-sm text-danger">{{ $errors->first() }}</p>@endif
     <div class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

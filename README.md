@@ -2,6 +2,8 @@
 
 Ligtas is a Laravel emergency management application with Resident, Barangay Admin, and Municipal Admin portals. The sidebar destinations are routed to live pages for households, evacuation centers, evacuees, alerts, concerns, resources, reports, and center status. The local demo database includes reference centers, evacuees, alerts, and stock.
 
+The demo center coordinates are illustrative and belong to the fictional Malisbong dataset. Replace them with verified GIS data before using the map for real emergency operations.
+
 ## Local setup
 
 1. Configure `.env` for MySQL and set `APP_KEY` with `php artisan key:generate`.

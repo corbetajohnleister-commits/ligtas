@@ -18,4 +18,4 @@ The public center finder and legal pages use interim copy pending owner-approved
 
 The admin invitation directory and acceptance form use shared app and auth components. The reference does not show the acceptance form. An accepted invitation activates the admin account after password setup.
 
-The guest center finder uses the resident center card style in a public shell. Its [desktop screenshot](screenshots/center-finder-public.png) records the layout. Center coordinates and verified road data are not provided in the reference, so the Live map sections currently show a scoped status directory instead of geographic markers or emergency directions.
+The guest center finder uses the resident center card style in a public shell. Its [desktop screenshot](screenshots/center-finder-public.png) records the layout. The reference provides no verified center coordinates or roads. The Live map uses illustrative positions for the fictional demo, labeled as such in the UI; no emergency directions are shown. Replace the seed coordinates with verified GIS data before any real deployment.

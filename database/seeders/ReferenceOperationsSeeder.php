@@ -10,6 +10,7 @@ use App\Models\Alert;
 use App\Models\Barangay;
 use App\Models\Municipality;
 use App\Models\StockItem;
+use App\Models\SupplyRequest;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -57,16 +58,19 @@ class ReferenceOperationsSeeder extends Seeder
         }
 
         foreach ([
-            ['Drinking water', 'water', 'cases', 286, 200],
-            ['Family food packs', 'food', 'packs', 148, 100],
-            ['Blankets', 'shelter', 'pieces', 412, 150],
-            ['First-aid kits', 'medical', 'kits', 24, 30],
-            ['Hygiene kits', 'sanitation', 'kits', 195, 100],
-        ] as [$name, $category, $unit, $quantity, $minimum]) {
+            ['Drinking water', 'water', 'cases', 286, 400, 200],
+            ['Family food packs', 'food', 'packs', 148, 350, 100],
+            ['Blankets', 'shelter', 'pieces', 412, 500, 150],
+            ['First-aid kits', 'medical', 'kits', 24, 100, 30],
+            ['Hygiene kits', 'sanitation', 'kits', 195, 300, 100],
+        ] as [$name, $category, $unit, $quantity, $target, $minimum]) {
             $item = StockItem::query()->firstOrCreate(
                 ['barangay_id' => $poblacion->id, 'name' => $name, 'unit' => $unit],
-                ['category' => $category, 'quantity' => $quantity, 'minimum_quantity' => $minimum, 'version' => 1],
+                ['category' => $category, 'quantity' => $quantity, 'target_quantity' => $target, 'minimum_quantity' => $minimum, 'version' => 1],
             );
+            if ($item->target_quantity === 0) {
+                $item->forceFill(['target_quantity' => $target])->save();
+            }
             if ($item->wasRecentlyCreated) {
                 $item->transactions()->create([
                     'actor_id' => $localAdmin->id,
@@ -76,5 +80,15 @@ class ReferenceOperationsSeeder extends Seeder
                 ]);
             }
         }
+        $firstAid = StockItem::query()->where('barangay_id', $poblacion->id)->where('name', 'First-aid kits')->firstOrFail();
+        SupplyRequest::query()->firstOrCreate(['reference' => 'REQ-P07'], [
+            'barangay_id' => $poblacion->id,
+            'stock_item_id' => $firstAid->id,
+            'quantity' => 76,
+            'priority' => 'urgent',
+            'reason' => 'Replenish first-aid kits for the Malisbong Sports Complex.',
+            'status' => 'pending',
+            'requested_by' => $localAdmin->id,
+        ]);
     }
 }

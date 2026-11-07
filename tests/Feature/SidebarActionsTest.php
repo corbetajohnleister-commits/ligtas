@@ -34,7 +34,12 @@ class SidebarActionsTest extends TestCase
         $alert = Alert::query()->firstOrFail();
         $this->assertSame($first->id, $alert->barangay_id);
         $this->actingAs($resident)->get(route('resident.alerts.index'))->assertOk()->assertSee('River rising');
+        $this->get(route('resident.alerts.show', $alert))->assertOk()->assertSee('Acknowledge alert');
+        $this->post(route('resident.alerts.acknowledge', $alert))->assertRedirect(route('resident.alerts.show', $alert));
+        $this->assertDatabaseHas('alert_receipts', ['alert_id' => $alert->id, 'user_id' => $resident->id]);
+        $this->get(route('resident.alerts.show', $alert))->assertSee('Acknowledged');
         $this->actingAs($remote)->get(route('resident.alerts.index'))->assertOk()->assertDontSee('River rising');
+        $this->get(route('resident.alerts.show', $alert))->assertNotFound();
         $this->actingAs($admin)->post(route('barangay.alerts.withdraw', $alert))->assertRedirect();
         $this->assertSame('withdrawn', $alert->fresh()->status);
         $this->actingAs($resident)->get(route('resident.alerts.index'))->assertDontSee('River rising');
@@ -49,7 +54,7 @@ class SidebarActionsTest extends TestCase
         $remote = $this->user($municipality, $second, Role::BarangayAdmin);
 
         $this->actingAs($admin)->post(route('barangay.resources.store'), [
-            'name' => 'Water', 'category' => 'water', 'unit' => 'cases', 'minimum_quantity' => 2,
+            'name' => 'Water', 'category' => 'water', 'unit' => 'cases', 'target_quantity' => 20, 'minimum_quantity' => 2,
         ])->assertRedirect(route('barangay.resources.index'));
         $item = StockItem::query()->firstOrFail();
         $this->post(route('barangay.resources.transact', $item), [

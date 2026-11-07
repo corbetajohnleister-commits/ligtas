@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 
 class StockItem extends Model
 {
-    protected $fillable = ['barangay_id', 'name', 'category', 'unit', 'quantity', 'minimum_quantity', 'version'];
+    protected $fillable = ['barangay_id', 'name', 'category', 'unit', 'quantity', 'target_quantity', 'minimum_quantity', 'version'];
 
     public function getRouteKeyName(): string
     {
@@ -39,6 +39,6 @@ class StockItem extends Model
 
     protected function casts(): array
     {
-        return ['quantity' => 'integer', 'minimum_quantity' => 'integer', 'version' => 'integer'];
+        return ['quantity' => 'integer', 'target_quantity' => 'integer', 'minimum_quantity' => 'integer', 'version' => 'integer'];
     }
 }

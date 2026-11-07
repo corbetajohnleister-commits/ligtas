@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 class Alert extends Model
@@ -28,6 +29,12 @@ class Alert extends Model
     public function barangay(): BelongsTo
     {
         return $this->belongsTo(Barangay::class);
+    }
+
+    /** @return HasMany<AlertReceipt, $this> */
+    public function receipts(): HasMany
+    {
+        return $this->hasMany(AlertReceipt::class);
     }
 
     protected function casts(): array

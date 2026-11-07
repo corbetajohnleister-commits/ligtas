@@ -15,6 +15,7 @@ use App\Http\Controllers\PortalOverviewController;
 use App\Http\Controllers\ResidentConcernController;
 use App\Http\Controllers\ResidentHouseholdController;
 use App\Http\Controllers\ResourceController;
+use App\Http\Controllers\SupplyRequestController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/centers', [CenterFinderController::class, 'index'])->name('centers.index');
@@ -40,6 +41,8 @@ Route::middleware(['auth', 'active', 'session.limits'])->group(function (): void
         ->middleware(['verified', 'role:resident'])->name('resident.centers.index');
     Route::middleware(['verified', 'role:resident'])->group(function (): void {
         Route::get('/resident/alerts', [AlertController::class, 'resident'])->name('resident.alerts.index');
+        Route::get('/resident/alerts/{alert}', [AlertController::class, 'show'])->name('resident.alerts.show');
+        Route::post('/resident/alerts/{alert}/acknowledge', [AlertController::class, 'acknowledge'])->name('resident.alerts.acknowledge');
         Route::get('/resident/concerns', [ResidentConcernController::class, 'index'])->name('resident.concerns.index');
         Route::post('/resident/concerns', [ResidentConcernController::class, 'store'])->name('resident.concerns.store');
         Route::get('/resident/household', [ResidentHouseholdController::class, 'show'])->name('resident.household.show');
@@ -62,6 +65,8 @@ Route::middleware(['auth', 'active', 'session.limits'])->group(function (): void
         Route::get('/barangay/resources', [ResourceController::class, 'index'])->name('barangay.resources.index');
         Route::post('/barangay/resources', [ResourceController::class, 'store'])->name('barangay.resources.store');
         Route::post('/barangay/resources/{item}/transactions', [ResourceController::class, 'transact'])->name('barangay.resources.transact');
+        Route::post('/barangay/resources/{item}/supply-requests', [SupplyRequestController::class, 'store'])->name('barangay.supply-requests.store');
+        Route::post('/barangay/supply-requests/{supplyRequest}/fulfill', [SupplyRequestController::class, 'fulfill'])->name('barangay.supply-requests.fulfill');
         Route::get('/barangay/map', [PortalOverviewController::class, 'barangayMap'])->name('barangay.map.index');
         Route::get('/barangay/reports', [PortalOverviewController::class, 'barangayReports'])->name('barangay.reports.index');
         Route::post('/barangay/concerns/{concern}', [ConcernManagementController::class, 'barangay'])->name('barangay.concerns.update');
@@ -90,6 +95,7 @@ Route::middleware(['auth', 'active', 'session.limits'])->group(function (): void
     Route::post('/municipal/concerns/{concern}', [ConcernManagementController::class, 'municipal'])
         ->middleware('role:municipal_admin')->name('municipal.concerns.update');
     Route::middleware('role:municipal_admin')->group(function (): void {
+        Route::post('/municipal/supply-requests/{supplyRequest}/review', [SupplyRequestController::class, 'review'])->name('municipal.supply-requests.review');
         Route::get('/municipal/alerts', [AlertController::class, 'municipal'])->name('municipal.alerts.index');
         Route::post('/municipal/alerts', [AlertController::class, 'publish'])->name('municipal.alerts.publish');
         Route::post('/municipal/alerts/{alert}/withdraw', [AlertController::class, 'withdraw'])->name('municipal.alerts.withdraw');

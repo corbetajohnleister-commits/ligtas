@@ -41,12 +41,12 @@ class ReferenceCentersSeeder extends Seeder
 
             $verifiedAt = Carbon::parse(config('ligtas.demo_now') ?? 'now', config('ligtas.timezone'));
             foreach ([
-                ['P', 'EC-P01', 'Malisbong Central School', 500, 320, 80, 'Marissa D. Lim', '+639175550182'],
-                ['P', 'EC-P02', 'Malisbong Sports Complex', 600, 480, 120, null, null],
-                ['SI', 'EC-SI01', 'Barangay San Isidro Hall', 300, 120, 30, null, null],
-                ['SA', 'EC-SA01', 'Coastal Elementary School', 400, 336, 84, null, null],
-                ['R', 'EC-R01', 'Rizal National High School', 350, 100, 25, null, null],
-            ] as [$code, $reference, $name, $capacity, $people, $households, $lead, $mobile]) {
+                ['P', 'EC-P01', 'Malisbong Central School', 500, 320, 80, 'Marissa D. Lim', '+639175550182', 7.1262, 124.8112],
+                ['P', 'EC-P02', 'Malisbong Sports Complex', 600, 480, 120, null, null, 7.1318, 124.8171],
+                ['SI', 'EC-SI01', 'Barangay San Isidro Hall', 300, 120, 30, null, null, 7.1440, 124.8300],
+                ['SA', 'EC-SA01', 'Coastal Elementary School', 400, 336, 84, null, null, 7.1130, 124.8380],
+                ['R', 'EC-R01', 'Rizal National High School', 350, 100, 25, null, null, 7.1500, 124.8020],
+            ] as [$code, $reference, $name, $capacity, $people, $households, $lead, $mobile, $lat, $lng]) {
                 $barangay = $barangays->get($code);
                 $center = EvacuationCenter::query()->firstOrCreate(['reference' => $reference], [
                     'barangay_id' => $barangay->id,
@@ -56,10 +56,15 @@ class ReferenceCentersSeeder extends Seeder
                     'operating_status' => CenterOperatingStatus::Active,
                     'lead_name' => $lead,
                     'lead_mobile' => $mobile,
+                    'lat' => $lat,
+                    'lng' => $lng,
                     'occupancy_people' => $people,
                     'occupancy_households' => $households,
                     'verified_at' => $verifiedAt,
                 ]);
+                if ($center->lat === null && $center->lng === null) {
+                    $center->forceFill(['lat' => $lat, 'lng' => $lng])->save();
+                }
                 $center->services()->sync(array_values($serviceIds));
             }
         });

@@ -9,6 +9,7 @@
                 <article class="ui-card p-5"><div class="flex items-center justify-between gap-3"><span class="text-xs font-bold uppercase text-primary">{{ $alert->severity }}</span><span class="text-xs text-muted">{{ $alert->barangay?->name ?? 'Municipality-wide' }}</span></div>
                     <h3 class="font-heading mt-3 text-lg font-bold">{{ $alert->title }}</h3><p class="mt-2 whitespace-pre-line text-sm">{{ $alert->body }}</p>
                     <p class="mt-4 text-xs text-muted">{{ $alert->published_at?->format('M j, Y g:i A') }} &middot; {{ ucfirst($alert->status) }}@if($alert->expires_at) &middot; Expires {{ $alert->expires_at->format('M j, g:i A') }}@endif</p>
+                    @if($role->value === 'resident')<a href="{{ route('resident.alerts.show', $alert) }}" class="mt-4 inline-block text-sm font-semibold text-primary underline">View details{{ $alert->receipts->first()?->acknowledged_at ? ' · Acknowledged' : ($alert->receipts->first()?->read_at ? ' · Read' : ' · New') }}</a>@endif
                     @if($role->value !== 'resident' && $alert->status === 'published')<form method="POST" action="{{ $role->value === 'barangay_admin' ? route('barangay.alerts.withdraw', $alert) : route('municipal.alerts.withdraw', $alert) }}" class="mt-4">@csrf<button type="submit" class="text-sm font-semibold text-danger underline">Withdraw alert</button></form>@endif
                 </article>
             @empty<div class="ui-card p-5 text-sm text-muted">No active alerts are recorded for this scope.</div>@endforelse

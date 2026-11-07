@@ -6,7 +6,9 @@ namespace App\Http\Controllers;
 
 use App\Enums\Role;
 use App\Models\Alert;
+use App\Models\AlertReceipt;
 use App\Models\AuditEvent;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -17,14 +19,49 @@ class AlertController extends Controller
 {
     public function resident(Request $request): View
     {
-        $alerts = Alert::query()->with('barangay')
-            ->where('municipality_id', $request->user()->municipality_id)
-            ->where(fn ($query) => $query->whereNull('barangay_id')->orWhere('barangay_id', $request->user()->barangay_id))
-            ->where('status', 'published')
-            ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+        $alerts = $this->residentScope($request)->with(['barangay', 'receipts' => fn ($query) => $query->where('user_id', $request->user()->id)])
             ->latest('published_at')->paginate(config('ligtas.page_size'));
 
         return view('pages.auth.alerts', ['role' => Role::Resident, 'alerts' => $alerts]);
+    }
+
+    public function show(Request $request, Alert $alert): View
+    {
+        $alert = $this->residentScope($request)->whereKey($alert->id)->firstOrFail();
+        $receipt = AlertReceipt::query()->firstOrCreate(
+            ['alert_id' => $alert->id, 'user_id' => $request->user()->id],
+            ['read_at' => now()],
+        );
+        if ($receipt->read_at === null) {
+            $receipt->forceFill(['read_at' => now()])->save();
+        }
+
+        return view('pages.auth.alert-detail', compact('alert', 'receipt'));
+    }
+
+    public function acknowledge(Request $request, Alert $alert): RedirectResponse
+    {
+        $alert = $this->residentScope($request)->whereKey($alert->id)->firstOrFail();
+        $receipt = AlertReceipt::query()->firstOrCreate(
+            ['alert_id' => $alert->id, 'user_id' => $request->user()->id],
+            ['read_at' => now()],
+        );
+        if ($receipt->acknowledged_at === null) {
+            $receipt->forceFill(['read_at' => $receipt->read_at ?? now(), 'acknowledged_at' => now()])->save();
+            $this->audit($request, 'alert.acknowledged', $alert);
+        }
+
+        return redirect()->route('resident.alerts.show', $alert)->with('status', 'Alert acknowledged.');
+    }
+
+    /** @return Builder<Alert> */
+    private function residentScope(Request $request): Builder
+    {
+        return Alert::query()
+            ->where('municipality_id', $request->user()->municipality_id)
+            ->where(fn ($query) => $query->whereNull('barangay_id')->orWhere('barangay_id', $request->user()->barangay_id))
+            ->where('status', 'published')
+            ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()));
     }
 
     public function barangay(Request $request): View

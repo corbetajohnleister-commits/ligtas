@@ -11,6 +11,7 @@ use App\Http\Controllers\CenterFinderController;
 use App\Http\Controllers\CenterTransferController;
 use App\Http\Controllers\ConcernManagementController;
 use App\Http\Controllers\EvacueeController;
+use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\PortalOverviewController;
 use App\Http\Controllers\ReportExportController;
 use App\Http\Controllers\ResidentConcernController;
@@ -69,6 +70,8 @@ Route::middleware(['auth', 'active', 'session.limits'])->group(function (): void
         Route::post('/barangay/resources/{item}/supply-requests', [SupplyRequestController::class, 'store'])->name('barangay.supply-requests.store');
         Route::post('/barangay/supply-requests/{supplyRequest}/fulfill', [SupplyRequestController::class, 'fulfill'])->name('barangay.supply-requests.fulfill');
         Route::get('/barangay/map', [PortalOverviewController::class, 'barangayMap'])->name('barangay.map.index');
+        Route::post('/barangay/incidents', [IncidentController::class, 'store'])->name('barangay.incidents.store');
+        Route::post('/barangay/incidents/{incident}', [IncidentController::class, 'update'])->name('barangay.incidents.update');
         Route::get('/barangay/reports', [PortalOverviewController::class, 'barangayReports'])->name('barangay.reports.index');
         Route::get('/barangay/reports/export', [ReportExportController::class, 'barangay'])->name('barangay.reports.export');
         Route::post('/barangay/concerns/{concern}', [ConcernManagementController::class, 'barangay'])->name('barangay.concerns.update');
@@ -92,6 +95,8 @@ Route::middleware(['auth', 'active', 'session.limits'])->group(function (): void
         ->middleware('role:municipal_admin')->name('municipal.transfers.request');
     Route::get('/municipal/map', [PortalOverviewController::class, 'municipalMap'])
         ->middleware('role:municipal_admin')->name('municipal.map.index');
+    Route::post('/municipal/incidents/{incident}', [IncidentController::class, 'update'])
+        ->middleware('role:municipal_admin')->name('municipal.incidents.update');
     Route::get('/municipal/reports', [PortalOverviewController::class, 'municipalReports'])
         ->middleware('role:municipal_admin')->name('municipal.reports.index');
     Route::get('/municipal/reports/export', [ReportExportController::class, 'municipal'])

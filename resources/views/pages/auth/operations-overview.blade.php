@@ -20,6 +20,27 @@
         @else<div class="p-5 text-sm text-muted">No center coordinates have been recorded in this scope.</div>@endif
         @if($selectedCenter)<div class="grid gap-3 border-t p-5 sm:grid-cols-3"><div><p class="text-xs text-muted">Selected center</p><strong class="font-heading">{{ $selectedCenter->name }}</strong><p class="text-xs">{{ $selectedCenter->barangay->name }}</p></div><div><p class="text-xs text-muted">Occupancy</p><strong class="font-heading">{{ $selectedCenter->occupancy_people }} / {{ $selectedCenter->capacity }}</strong><p class="text-xs">{{ $selectedCenter->occupancy_households }} households</p></div><div><p class="text-xs text-muted">Status</p><strong class="font-heading">{{ ucfirst($selectedCenter->operating_status->value) }}</strong><p class="text-xs">{{ max(0, $selectedCenter->capacity - $selectedCenter->occupancy_people) }} spaces available</p></div></div>@endif
     </section>@endif
+    @if($section === 'map')<section class="mt-6 grid gap-4"><h2 class="font-heading text-xl font-bold">Reported incidents</h2>
+        @forelse($incidents as $incident)<article class="ui-card p-5"><div class="flex flex-wrap justify-between gap-3"><div><strong>{{ $incident->title }}</strong><p class="mt-1 text-xs text-muted">{{ $incident->reference }} &middot; {{ $incident->barangay->name }} &middot; {{ $incident->location }}</p></div><span class="text-xs font-bold uppercase text-primary">{{ str_replace('_', ' ', $incident->status) }}</span></div>
+            @if($incident->description)<p class="mt-3 whitespace-pre-line text-sm">{{ $incident->description }}</p>@endif
+            <form method="POST" action="{{ $role->value === 'barangay_admin' ? route('barangay.incidents.update', $incident) : route('municipal.incidents.update', $incident) }}" class="mt-4 grid gap-3 border-t pt-4 md:grid-cols-[180px_1fr_auto]">@csrf
+                <label class="text-xs font-bold">Status<select name="status" class="auth-input mt-2 !pr-3">@foreach(['reported' => 'Reported', 'road_closed' => 'Road closed', 'escalated' => 'Escalated', 'resolved' => 'Resolved'] as $value => $label)<option value="{{ $value }}" @selected($incident->status === $value)>{{ $label }}</option>@endforeach</select></label>
+                <label class="text-xs font-bold">Lead agency<input name="lead_agency" value="{{ $incident->lead_agency }}" class="auth-input mt-2 !pr-3"></label>
+                <button type="submit" class="ui-button ui-button-primary self-end">Update incident</button>
+            </form>
+        </article>@empty<div class="ui-card p-5 text-sm text-muted">No incidents have been reported in this scope.</div>@endforelse
+    </section>
+    @if($role->value === 'barangay_admin')<section class="ui-card mt-6 p-5"><h2 class="font-heading text-xl font-bold">Report local incident</h2>
+        <form method="POST" action="{{ route('barangay.incidents.store') }}" class="mt-4 grid gap-4 md:grid-cols-2">@csrf
+            <label class="text-xs font-bold">Type<select name="type" class="auth-input mt-2 !pr-3"><option value="road_closure">Road closure</option><option value="flooding">Flooding</option><option value="other">Other</option></select></label>
+            <label class="text-xs font-bold">Status<select name="status" class="auth-input mt-2 !pr-3"><option value="reported">Reported</option><option value="road_closed">Road closed</option></select></label>
+            <label class="text-xs font-bold">Title<input name="title" required maxlength="180" class="auth-input mt-2 !pr-3"></label>
+            <label class="text-xs font-bold">Location<input name="location" required maxlength="255" class="auth-input mt-2 !pr-3"></label>
+            <label class="text-xs font-bold md:col-span-2">Description<textarea name="description" maxlength="3000" rows="3" class="auth-input mt-2 !pr-3"></textarea></label>
+            <button type="submit" class="ui-button ui-button-primary">Report incident</button>
+        </form>
+    </section>@endif
+    @endif
     <section class="ui-card mt-6 overflow-hidden"><div class="flex flex-wrap items-center justify-between gap-3 border-b p-5"><h2 class="font-heading text-xl font-bold">{{ $section === 'reports' ? 'Capacity report' : 'Center status' }}</h2>
         <a class="ui-button ui-button-primary" href="{{ $role->value === 'barangay_admin' ? route('barangay.centers.index') : route('municipal.centers.index') }}">Open center directory</a></div>
         <div class="overflow-x-auto"><table class="w-full min-w-[600px] text-left text-sm"><thead class="bg-slate-50 text-muted"><tr><th class="p-3">Center</th><th class="p-3">Barangay</th><th class="p-3">People</th><th class="p-3">Households</th><th class="p-3">Capacity</th><th class="p-3">Usage</th></tr></thead><tbody>

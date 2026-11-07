@@ -8,6 +8,7 @@ use App\Enums\Role;
 use App\Models\Concern;
 use App\Models\EvacuationCenter;
 use App\Models\Household;
+use App\Models\Incident;
 use App\Models\SupplyRequest;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -76,7 +77,15 @@ class PortalOverviewController extends Controller
         }
         $mapPoints = collect();
         $selectedCenter = null;
+        $incidents = collect();
         if ($section === 'map') {
+            $incidentQuery = Incident::query()->with('barangay');
+            if ($role === Role::BarangayAdmin) {
+                $incidentQuery->where('barangay_id', $request->user()->barangay_id);
+            } else {
+                $incidentQuery->whereHas('barangay', fn (Builder $barangay): Builder => $barangay->where('municipality_id', $request->user()->municipality_id));
+            }
+            $incidents = $incidentQuery->latest('reported_at')->get();
             $requested = $request->validate(['selected' => ['nullable', 'string', 'max:26']]);
             $selectedCenter = isset($requested['selected'])
                 ? $centers->firstWhere('ulid', $requested['selected'])
@@ -107,6 +116,6 @@ class PortalOverviewController extends Controller
             $concerns = $concerns->latest('submitted_at')->paginate(config('ligtas.page_size'));
         }
 
-        return view('pages.auth.operations-overview', compact('role', 'section', 'centers', 'capacity', 'people', 'households', 'concerns', 'mapPoints', 'selectedCenter', 'supplyRequests'));
+        return view('pages.auth.operations-overview', compact('role', 'section', 'centers', 'capacity', 'people', 'households', 'concerns', 'mapPoints', 'selectedCenter', 'supplyRequests', 'incidents'));
     }
 }

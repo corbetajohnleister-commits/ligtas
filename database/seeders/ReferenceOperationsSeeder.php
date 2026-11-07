@@ -8,6 +8,7 @@ use App\Enums\AccountStatus;
 use App\Enums\Role;
 use App\Models\Alert;
 use App\Models\Barangay;
+use App\Models\Incident;
 use App\Models\Municipality;
 use App\Models\StockItem;
 use App\Models\SupplyRequest;
@@ -89,6 +90,17 @@ class ReferenceOperationsSeeder extends Seeder
             'reason' => 'Replenish first-aid kits for the Malisbong Sports Complex.',
             'status' => 'pending',
             'requested_by' => $localAdmin->id,
+        ]);
+        Incident::query()->firstOrCreate(['reference' => 'INC-C101'], [
+            'barangay_id' => $poblacion->id,
+            'type' => 'road_closure',
+            'title' => 'Riverside access road',
+            'location' => 'Riverside access road, Poblacion',
+            'status' => 'road_closed',
+            'lead_agency' => 'Municipal engineering',
+            'description' => 'Access road closed pending safety inspection.',
+            'reported_at' => $clock->copy()->setTimeFromTimeString('08:55'),
+            'created_by' => $localAdmin->id,
         ]);
     }
 }

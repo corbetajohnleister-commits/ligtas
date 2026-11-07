@@ -1,0 +1,8 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+parameters:
+    paths:
+        - app
+        - routes
+        - config/ligtas.php
+    level: 6

@@ -1,0 +1,66 @@
+@import '@fontsource-variable/dm-sans';
+@import '@fontsource-variable/manrope';
+@import 'tailwindcss';
+
+@source '../views/**/*.blade.php';
+
+:root {
+    --primary: #0b76ed; --navy: #071d34; --ink: #142233; --muted: #687b92;
+    --faint: #aebed0; --border: #e3eaf2; --page: #f3f6f9; --subtle: #f8fafc;
+    --surface: #ffffff; --light-blue: #eff7ff; --success: #14845f;
+    --success-surface: #dff6eb; --success-solid: #279c59;
+    --warning: #b66a10; --warning-surface: #fff1d7;
+    --danger: #dc4040; --danger-surface: #fee7e7; --danger-solid: #da3d3d;
+}
+
+@theme {
+    --font-sans: 'DM Sans Variable', sans-serif;
+    --font-heading: 'Manrope Variable', sans-serif;
+    --color-primary: var(--primary); --color-navy: var(--navy);
+    --color-ink: var(--ink); --color-muted: var(--muted);
+    --color-faint: var(--faint); --color-line: var(--border);
+    --color-page: var(--page); --color-subtle: var(--subtle);
+    --color-surface: var(--surface); --color-light-blue: var(--light-blue);
+    --color-success: var(--success); --color-success-surface: var(--success-surface);
+    --color-warning: var(--warning); --color-warning-surface: var(--warning-surface);
+    --color-danger: var(--danger); --color-danger-surface: var(--danger-surface);
+}
+
+html { font-family: 'DM Sans Variable', sans-serif; color: var(--ink); }
+body { margin: 0; background: var(--page); }
+button, input, select, textarea { font: inherit; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+[x-cloak] { display: none !important; }
+.font-heading { font-family: 'Manrope Variable', sans-serif; }
+.app-shell { min-height: 100vh; display: grid; grid-template-columns: 260px minmax(0, 1fr); }
+.app-sidebar { background: var(--navy); color: white; padding: 25px 16px; min-height: 100vh; }
+.app-main { min-width: 0; }
+.app-topbar { height: 68px; background: white; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; }
+.app-content { padding: 32px; }
+.sidebar-link { min-height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 8px; color: var(--faint); font-size: 13px; }
+.sidebar-link:hover, .sidebar-link[aria-current='page'] { background: var(--primary); color: white; }
+.ui-card { border: 1px solid var(--border); background: white; border-radius: 12px; box-shadow: 0 2px 8px rgb(20 34 51 / 3%); }
+.ui-button { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 8px; padding: 0 16px; font-size: 13px; font-weight: 700; cursor: pointer; }
+.ui-button-primary { background: var(--primary); color: white; }
+.ui-button-secondary { background: white; color: var(--ink); border: 1px solid var(--border); }
+.ui-button-danger { background: var(--danger-solid); color: white; }
+.ui-pill { display: inline-flex; align-items: center; border-radius: 100px; padding: 5px 10px; font-size: 11px; font-weight: 700; }
+.ui-pill-success { color: var(--success); background: var(--success-surface); }
+.ui-pill-warning { color: var(--warning); background: var(--warning-surface); }
+.ui-pill-danger { color: var(--danger); background: var(--danger-surface); }
+.ui-pill-info { color: var(--primary); background: var(--light-blue); }
+.ui-field { width: 100%; min-height: 42px; border: 1px solid var(--border); border-radius: 8px; background: white; padding: 9px 12px; font-size: 13px; }
+.ui-table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+.ui-table th { background: var(--subtle); color: var(--muted); font-weight: 700; }
+.ui-table th, .ui-table td { padding: 13px 16px; border-bottom: 1px solid var(--border); }
+.ui-bar { height: 7px; border-radius: 100px; background: var(--border); overflow: hidden; }
+.ui-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--success-solid); }
+.ui-bar.warning > span { background: var(--warning); }
+.ui-bar.danger > span { background: var(--danger-solid); }
+@media (max-width: 1023px) {
+    .app-shell { display: block; }
+    .app-sidebar { position: fixed; z-index: 50; inset: 0 auto 0 0; width: 260px; box-shadow: 12px 0 40px rgb(0 0 0 / 20%); }
+    .app-content { padding: 20px; }
+    .app-topbar { padding: 0 20px; }
+    .ui-button { min-height: 44px; }
+}

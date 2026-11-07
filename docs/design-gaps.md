@@ -13,3 +13,5 @@ The reference covers 23 desktop screens at 1440 px. The component gallery is a l
 - Below 1024 px, the sidebar becomes a drawer and cards stack vertically; from 1024 to 1279 px the sidebar remains while grids shrink.
 
 Screenshots for unreferenced states will be added when those states are implemented. The component gallery has no reference screenshot to compare against.
+
+The public center finder and legal pages use interim copy while the domain data and owner-approved terms are pending. Their copy is in `lang/en/public.php`. The role home routes currently render explicit empty states until Phase 3–5 screens are built. The consent terms version defaults to `2026-05` in configuration and requires owner approval before launch.

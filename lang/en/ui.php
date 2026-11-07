@@ -26,4 +26,5 @@ return [
     'overlays' => 'Overlays', 'open_modal' => 'Open modal', 'open_drawer' => 'Open drawer',
     'modal_sample' => 'Modal sample', 'drawer_sample' => 'Drawer sample',
     'overlay_description' => 'Example overlay content for the component gallery.',
+    'suspended' => 'Suspended', 'invited' => 'Invited',
 ];

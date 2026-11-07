@@ -6,7 +6,7 @@
     <title>{{ $title }} · {{ __('ui.brand') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body x-data="{ menuOpen: false }">
+<body x-data="{ menuOpen: false, wide: window.innerWidth >= 1024 }" x-on:resize.window="wide = window.innerWidth >= 1024">
     @php
         $navigation = match ($role) {
             'barangay_admin' => ['dashboard', 'evacuation_centers', 'evacuees', 'resources', 'live_map', 'alerts', 'reports'],
@@ -22,7 +22,7 @@
         ];
     @endphp
     <div class="app-shell">
-        <aside class="app-sidebar" id="sidebar" :class="menuOpen ? '' : 'max-lg:hidden'" x-trap.noscroll="menuOpen" x-on:keydown.escape.window="menuOpen = false">
+        <aside class="app-sidebar" id="sidebar" x-show="wide || menuOpen" x-cloak x-trap.noscroll="menuOpen" x-on:keydown.escape.window="menuOpen = false">
             <button type="button" class="mb-4 ml-auto block text-sm lg:hidden" x-on:click="menuOpen = false" aria-label="{{ __('ui.close_menu') }}">&times;</button>
             <div class="mb-6 flex items-center gap-3 border-b border-white/20 px-2 pb-6"><span class="flex size-[42px] items-center justify-center rounded-xl bg-primary"><x-icon.shield class="size-6" /></span><div><strong class="font-heading text-lg">{{ __('ui.brand') }}</strong><p class="text-[9px] text-faint">{{ __('ui.network') }}</p></div></div>
             <nav aria-label="{{ __('ui.menu') }}" class="grid gap-1">
@@ -31,6 +31,7 @@
                 @endforeach
             </nav>
             <div class="mt-6 rounded-lg bg-white/5 p-3 text-[10px] text-faint"><span>{{ __('ui.current_scope') }}</span><br><strong class="text-xs text-white">{{ __('ui.'.$role) }} · {{ __('ui.municipality') }}</strong><br><span>{{ __('ui.scope_detail_'.$role) }}</span></div>
+            @auth<form method="POST" action="{{ route('logout') }}" class="mt-auto pt-8">@csrf<button type="submit" class="sidebar-link w-full text-left">{{ __('auth_ui.sign_out') }}</button></form>@endauth
         </aside>
         <div class="app-main">
             <header class="app-topbar"><div class="flex items-center gap-3"><button type="button" class="lg:hidden" x-on:click="menuOpen = !menuOpen" :aria-expanded="menuOpen.toString()" aria-controls="sidebar" aria-label="{{ __('ui.menu') }}"><span class="text-xl">☰</span></button><span class="text-xs"><strong class="text-primary">{{ __('ui.'.$role) }}</strong> &nbsp;|&nbsp; {{ __('ui.municipality') }}</span></div><time class="text-xs text-muted">{{ (config('ligtas.demo_now') ? \Illuminate\Support\Carbon::parse(config('ligtas.demo_now'), config('ligtas.timezone')) : now(config('ligtas.timezone')))->format('l, F j, Y • g:i A') }}</time></header>

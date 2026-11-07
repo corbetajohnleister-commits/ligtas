@@ -1,0 +1,1 @@
+<x-layouts.app :role="$role" :title="__('ui.'.$role)"><h1 class="font-heading text-3xl font-extrabold">{{ __('ui.'.$role) }}</h1><x-ui.empty-state class="mt-7" :message="__('public.portal_empty')" /></x-layouts.app>

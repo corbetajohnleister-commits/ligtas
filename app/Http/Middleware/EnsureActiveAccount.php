@@ -19,7 +19,8 @@ class EnsureActiveAccount
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->user()?->status !== AccountStatus::Active) {
+        if ($request->user()?->status !== AccountStatus::Active
+            && ! ($request->routeIs('admin.two-factor.setup') && $request->user()?->status === AccountStatus::Invited)) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();

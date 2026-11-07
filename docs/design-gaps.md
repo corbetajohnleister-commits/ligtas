@@ -15,3 +15,5 @@ The reference covers 23 desktop screens at 1440 px. The component gallery is a l
 Screenshots for unreferenced states will be added when those states are implemented. The component gallery has no reference screenshot to compare against.
 
 The public center finder and legal pages use interim copy while the domain data and owner-approved terms are pending. Their copy is in `lang/en/public.php`. The role home routes currently render explicit empty states until Phase 3–5 screens are built. The consent terms version defaults to `2026-05` in configuration and requires owner approval before launch.
+
+The admin invitation directory and acceptance form use shared app and auth components. The reference does not show the acceptance form. Its screenshot remains part of Phase 1 visual QA. An admin who leaves two-factor setup before confirmation remains invited and needs a coordinator to reissue access; recovery is not yet implemented.

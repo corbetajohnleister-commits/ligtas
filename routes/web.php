@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Auth\AdminInvitationController;
 use App\Http\Controllers\Auth\AdminTwoFactorController;
 use App\Http\Controllers\Auth\ResidentRegistrationController;
 use Illuminate\Support\Facades\Route;
@@ -9,6 +10,10 @@ use Illuminate\Support\Facades\Route;
 Route::view('/centers', 'pages.public.centers')->name('centers.index');
 Route::view('/terms', 'pages.public.terms')->name('terms');
 Route::view('/privacy', 'pages.public.privacy')->name('privacy');
+Route::middleware(['guest', 'signed', 'throttle:10,1'])->group(function (): void {
+    Route::get('/invitations/{token}', [AdminInvitationController::class, 'show'])->name('invitations.show');
+    Route::post('/invitations/{token}', [AdminInvitationController::class, 'accept'])->name('invitations.accept');
+});
 Route::get('/municipalities/{municipality}/barangays', [ResidentRegistrationController::class, 'barangays'])
     ->middleware('throttle:60,1')->name('municipalities.barangays');
 
@@ -27,6 +32,11 @@ Route::middleware(['auth', 'active', 'session.limits'])->group(function (): void
         ->middleware(['role:barangay_admin', 'admin.twofactor'])->name('barangay.dashboard');
     Route::view('/municipal/dashboard', 'pages.auth.portal-home', ['role' => 'municipal_admin'])
         ->middleware(['role:municipal_admin', 'admin.twofactor'])->name('municipal.dashboard');
+    Route::middleware(['role:municipal_admin', 'admin.twofactor'])->group(function (): void {
+        Route::get('/municipal/invitations', [AdminInvitationController::class, 'index'])->name('municipal.invitations.index');
+        Route::post('/municipal/invitations', [AdminInvitationController::class, 'store'])->name('municipal.invitations.store');
+        Route::post('/municipal/invitations/{invitation}/approve', [AdminInvitationController::class, 'approve'])->name('municipal.invitations.approve');
+    });
 });
 
 Route::get('/', function () {

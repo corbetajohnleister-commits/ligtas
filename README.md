@@ -4,6 +4,8 @@ Ligtas is a Laravel emergency management application with Resident, Barangay Adm
 
 The demo center coordinates are illustrative and belong to the fictional Malisbong dataset. Replace them with verified GIS data before using the map for real emergency operations.
 
+Run `php artisan schedule:work` in local development to expire alerts every minute and capture occupancy every hour. Configure Laravel's scheduler on the host for deployed environments.
+
 ## Local setup
 
 1. Configure `.env` for MySQL and set `APP_KEY` with `php artisan key:generate`.

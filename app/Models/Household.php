@@ -50,6 +50,12 @@ class Household extends Model
         return $this->hasMany(HouseholdMember::class);
     }
 
+    /** @return HasMany<Checkin, $this> */
+    public function checkins(): HasMany
+    {
+        return $this->hasMany(Checkin::class);
+    }
+
     protected function casts(): array
     {
         return [

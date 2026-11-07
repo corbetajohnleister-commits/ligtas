@@ -28,7 +28,7 @@ jobs:
           cache: npm
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: cp .env.example .env && php artisan key:generate
-      - run: touch database/database.sqlite && php artisan migrate --force && php artisan db:seed --class=GeographySeeder --force
+      - run: touch database/database.sqlite && php artisan migrate --force && php artisan db:seed --force
       - run: npm ci && npm run build
       - run: npx playwright install --with-deps chromium && npm run test:browser
       - run: vendor/bin/pint --test

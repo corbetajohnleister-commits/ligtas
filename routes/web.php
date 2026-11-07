@@ -6,9 +6,10 @@ use App\Http\Controllers\Auth\AdminAccountController;
 use App\Http\Controllers\Auth\AdminInvitationController;
 use App\Http\Controllers\Auth\AdminTwoFactorController;
 use App\Http\Controllers\Auth\ResidentRegistrationController;
+use App\Http\Controllers\CenterFinderController;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/centers', 'pages.public.centers')->name('centers.index');
+Route::get('/centers', [CenterFinderController::class, 'index'])->name('centers.index');
 Route::view('/terms', 'pages.public.terms')->name('terms');
 Route::view('/privacy', 'pages.public.privacy')->name('privacy');
 Route::middleware(['guest', 'signed', 'throttle:10,1'])->group(function (): void {
@@ -27,6 +28,8 @@ Route::middleware('guest')->group(function (): void {
 Route::middleware(['auth', 'active', 'session.limits'])->group(function (): void {
     Route::view('/resident/home', 'pages.auth.portal-home', ['role' => 'resident'])
         ->middleware(['verified', 'role:resident'])->name('resident.home');
+    Route::get('/resident/centers', [CenterFinderController::class, 'resident'])
+        ->middleware(['verified', 'role:resident'])->name('resident.centers.index');
     Route::get('/admin/two-factor/setup', [AdminTwoFactorController::class, 'show'])
         ->middleware('role:barangay_admin,municipal_admin')->name('admin.two-factor.setup');
     Route::view('/barangay/dashboard', 'pages.auth.portal-home', ['role' => 'barangay_admin'])

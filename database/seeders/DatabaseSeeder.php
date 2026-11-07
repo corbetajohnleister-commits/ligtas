@@ -15,5 +15,6 @@ class DatabaseSeeder extends Seeder
         }
 
         $this->call(GeographySeeder::class);
+        $this->call(ReferenceCentersSeeder::class);
     }
 }

@@ -23,7 +23,7 @@
         $destinations = [
             'home' => 'resident.home',
             'dashboard' => $role === 'barangay_admin' ? 'barangay.dashboard' : 'municipal.dashboard',
-            'find_centers' => 'centers.index',
+            'find_centers' => 'resident.centers.index',
             'accounts_access' => 'municipal.accounts.index',
         ];
     @endphp

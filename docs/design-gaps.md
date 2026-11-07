@@ -1,6 +1,6 @@
 # Design gaps and assumptions
 
-The reference covers 23 desktop screens at 1440 px. The component gallery is a local development aid and has no reference screen. It is unavailable outside local and test environments.
+The reference covers 23 desktop screens at 1440 px. The component gallery is a local development aid and has no reference screen. It is unavailable outside local and test environments. Its [desktop](screenshots/gallery-desktop.png) and [mobile](screenshots/gallery-mobile.png) screenshots record this additional surface.
 
 ## Owner review
 

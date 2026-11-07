@@ -22,5 +22,13 @@ test('desktop gallery renders and mobile menu opens', async ({ page }) => {
     await page.screenshot({ path: 'test-results/gallery-mobile.png' });
     await page.getByRole('button', { name: 'Close menu' }).click();
     await expect(page.locator('#sidebar')).toBeHidden();
+    await page.getByRole('button', { name: 'Open modal' }).click();
+    await expect(page.getByRole('dialog', { name: 'Modal sample' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Modal sample' })).toBeHidden();
+    await page.getByRole('button', { name: 'Open drawer' }).click();
+    await expect(page.getByRole('dialog', { name: 'Drawer sample' })).toBeVisible();
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('dialog', { name: 'Drawer sample' })).toBeHidden();
     expect(errors).toEqual([]);
 });

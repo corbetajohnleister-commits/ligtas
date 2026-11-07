@@ -8,6 +8,7 @@ use App\Enums\CenterOperatingStatus;
 use App\Enums\Role;
 use App\Http\Requests\UpdateCenterRequest;
 use App\Models\AuditEvent;
+use App\Models\Barangay;
 use App\Models\CenterService;
 use App\Models\EvacuationCenter;
 use App\Services\CapacityCalculator;
@@ -16,6 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -77,6 +79,9 @@ class CenterDirectoryController extends Controller
             'totals' => $totals,
             'capacity' => $capacity,
             'services' => CenterService::query()->orderBy('label')->get(),
+            'barangays' => $role === Role::MunicipalAdmin
+                ? Barangay::query()->where('municipality_id', $request->user()->municipality_id)->orderBy('name')->get()
+                : collect(),
             'search' => $search,
             'status' => $status,
         ]);
@@ -122,5 +127,104 @@ class CenterDirectoryController extends Controller
         });
 
         return redirect()->route('barangay.centers.index', ['selected' => $center->ulid])->with('status', 'Center update saved.');
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'address' => ['required', 'string', 'max:255'],
+            'purok' => ['nullable', 'string', 'max:100'],
+            'capacity' => ['required', 'integer', 'min:1', 'max:100000'],
+            'operating_status' => ['required', Rule::enum(CenterOperatingStatus::class)],
+            'barangay_id' => ['nullable', 'integer', Rule::exists('barangays', 'id')],
+            'services' => ['array'],
+            'services.*' => ['integer', 'distinct', Rule::exists('center_services', 'id')],
+        ]);
+        $user = $request->user();
+        $barangayId = $user->role === Role::BarangayAdmin ? $user->barangay_id : ($data['barangay_id'] ?? null);
+        if ($barangayId === null) {
+            throw ValidationException::withMessages(['barangay_id' => 'Select a barangay.']);
+        }
+        abort_unless(Barangay::query()->where('municipality_id', $user->municipality_id)->whereKey($barangayId)->exists(), 404);
+        if (EvacuationCenter::query()->where('barangay_id', $barangayId)->where('name', $data['name'])->exists()) {
+            throw ValidationException::withMessages(['name' => 'A center with this name already exists in the barangay.']);
+        }
+        $center = DB::transaction(function () use ($request, $data, $barangayId): EvacuationCenter {
+            $center = EvacuationCenter::query()->create([
+                'reference' => 'EC-'.Str::ulid(),
+                'barangay_id' => $barangayId,
+                'name' => $data['name'],
+                'address' => $data['address'],
+                'purok' => $data['purok'] ?? null,
+                'capacity' => $data['capacity'],
+                'operating_status' => $data['operating_status'],
+                'occupancy_people' => 0,
+                'occupancy_households' => 0,
+                'verified_at' => now(),
+                'verified_by' => $request->user()->id,
+                'version' => 1,
+            ]);
+            $center->services()->sync($data['services'] ?? []);
+            AuditEvent::query()->create([
+                'actor_id' => $request->user()->id,
+                'actor_role' => $request->user()->role->value,
+                'action' => 'center.created',
+                'subject_type' => EvacuationCenter::class,
+                'subject_id' => $center->id,
+                'ip' => $request->ip(),
+            ]);
+
+            return $center;
+        });
+
+        $route = $user->role === Role::BarangayAdmin ? 'barangay.centers.index' : 'municipal.centers.index';
+
+        return redirect()->route($route, ['selected' => $center->ulid])->with('status', 'Center created.');
+    }
+
+    public function assign(Request $request, EvacuationCenter $center): RedirectResponse
+    {
+        abort_unless($center->barangay()->where('municipality_id', $request->user()->municipality_id)->exists(), 404);
+        $data = $request->validate([
+            'barangay_id' => ['required', 'integer', Rule::exists('barangays', 'id')],
+            'capacity' => ['required', 'integer', 'min:1', 'max:100000'],
+            'operating_status' => ['required', Rule::enum(CenterOperatingStatus::class)],
+            'version' => ['required', 'integer', 'min:1'],
+        ]);
+        abort_unless(Barangay::query()->where('municipality_id', $request->user()->municipality_id)->whereKey($data['barangay_id'])->exists(), 404);
+        DB::transaction(function () use ($request, $center, $data): void {
+            $center = EvacuationCenter::query()->lockForUpdate()->findOrFail($center->id);
+            if ($center->version !== (int) $data['version']) {
+                throw ValidationException::withMessages(['version' => 'This center was updated by someone else. Reload and review its values.']);
+            }
+            if ((int) $data['capacity'] < $center->occupancy_people) {
+                throw ValidationException::withMessages(['capacity' => 'Capacity cannot be below current occupancy.']);
+            }
+            if ($center->barangay_id !== (int) $data['barangay_id'] && $center->checkins()->where('state', 'active')->exists()) {
+                throw ValidationException::withMessages(['barangay_id' => 'Move households through the transfer workflow before reassigning this center.']);
+            }
+            $before = $center->only(['barangay_id', 'capacity', 'operating_status']);
+            $center->forceFill([
+                'barangay_id' => $data['barangay_id'],
+                'capacity' => $data['capacity'],
+                'operating_status' => $data['operating_status'],
+                'verified_at' => now(),
+                'verified_by' => $request->user()->id,
+                'version' => $center->version + 1,
+            ])->save();
+            AuditEvent::query()->create([
+                'actor_id' => $request->user()->id,
+                'actor_role' => $request->user()->role->value,
+                'action' => 'center.assigned',
+                'subject_type' => EvacuationCenter::class,
+                'subject_id' => $center->id,
+                'before' => $before,
+                'after' => $center->only(['barangay_id', 'capacity', 'operating_status']),
+                'ip' => $request->ip(),
+            ]);
+        });
+
+        return redirect()->route('municipal.centers.index', ['selected' => $center->ulid])->with('status', 'Center assignment saved.');
     }
 }

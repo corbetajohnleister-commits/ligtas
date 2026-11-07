@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Enums\Role;
+use App\Models\Concern;
 use App\Models\EvacuationCenter;
 use App\Models\Household;
 use Illuminate\Database\Eloquent\Builder;
@@ -65,7 +66,18 @@ class PortalOverviewController extends Controller
         $capacity = $centers->sum('capacity');
         $people = $centers->sum('occupancy_people');
         $households = $centers->sum('occupancy_households');
+        $concerns = null;
+        if ($section === 'reports') {
+            $concerns = Concern::query()->with('barangay');
+            if ($role === Role::BarangayAdmin) {
+                $concerns->where('barangay_id', $request->user()->barangay_id);
+            } else {
+                $concerns->whereHas('barangay', fn (Builder $barangay): Builder => $barangay->where('municipality_id', $request->user()->municipality_id))
+                    ->whereIn('status', ['escalated', 'under_review', 'resolved']);
+            }
+            $concerns = $concerns->latest('submitted_at')->paginate(config('ligtas.page_size'));
+        }
 
-        return view('pages.auth.operations-overview', compact('role', 'section', 'centers', 'capacity', 'people', 'households'));
+        return view('pages.auth.operations-overview', compact('role', 'section', 'centers', 'capacity', 'people', 'households', 'concerns'));
     }
 }

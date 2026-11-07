@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\CheckinState;
 use App\Enums\Role;
+use App\Models\CenterTransfer;
 use App\Models\Checkin;
 use App\Models\EvacuationCenter;
 use App\Models\Household;
@@ -36,7 +37,7 @@ class EvacueeController extends Controller
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
             'center' => ['nullable', 'integer'],
-            'state' => ['nullable', Rule::in(['all', 'active', 'checked_out'])],
+            'state' => ['nullable', Rule::in(['all', 'active', 'checked_out', 'transferred'])],
             'selected' => ['nullable', 'string', 'max:26'],
         ]);
         $centerScope = EvacuationCenter::query()->with('barangay');
@@ -73,8 +74,12 @@ class EvacueeController extends Controller
         $people = $active->sum(fn (Checkin $checkin): int => $checkin->members->count());
         $children = $active->sum(fn (Checkin $checkin): int => $checkin->members->filter(fn ($member): bool => $member->householdMember?->age !== null && $member->householdMember->age < 18)->count());
         $support = $active->filter(fn (Checkin $checkin): bool => $checkin->household->members->contains(fn (HouseholdMember $member): bool => ($member->support_flags ?? []) !== []))->count();
+        $pendingTransfers = CenterTransfer::query()->with(['household', 'fromCenter', 'toCenter'])
+            ->where('status', 'pending_confirmation')
+            ->where(fn (Builder $transfers): Builder => $transfers->whereIn('from_center_id', $centerIds)->orWhereIn('to_center_id', $centerIds))
+            ->latest()->get();
 
-        return view('pages.auth.evacuees', compact('role', 'centers', 'checkins', 'selected', 'people', 'children', 'support', 'search', 'state'));
+        return view('pages.auth.evacuees', compact('role', 'centers', 'checkins', 'selected', 'people', 'children', 'support', 'search', 'state', 'pendingTransfers'));
     }
 
     public function register(Request $request, ReferenceGenerator $references, CheckinService $service): RedirectResponse

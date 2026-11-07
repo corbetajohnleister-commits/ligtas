@@ -8,6 +8,8 @@ use App\Http\Controllers\Auth\AdminInvitationController;
 use App\Http\Controllers\Auth\ResidentRegistrationController;
 use App\Http\Controllers\CenterDirectoryController;
 use App\Http\Controllers\CenterFinderController;
+use App\Http\Controllers\CenterTransferController;
+use App\Http\Controllers\ConcernManagementController;
 use App\Http\Controllers\EvacueeController;
 use App\Http\Controllers\PortalOverviewController;
 use App\Http\Controllers\ResidentConcernController;
@@ -51,6 +53,8 @@ Route::middleware(['auth', 'active', 'session.limits'])->group(function (): void
         ->middleware('role:barangay_admin')->name('barangay.centers.index');
     Route::post('/barangay/centers/{center}', [CenterDirectoryController::class, 'update'])
         ->middleware('role:barangay_admin')->name('barangay.centers.update');
+    Route::post('/barangay/centers', [CenterDirectoryController::class, 'store'])
+        ->middleware('role:barangay_admin')->name('barangay.centers.store');
     Route::middleware('role:barangay_admin')->group(function (): void {
         Route::get('/barangay/alerts', [AlertController::class, 'barangay'])->name('barangay.alerts.index');
         Route::post('/barangay/alerts', [AlertController::class, 'publish'])->name('barangay.alerts.publish');
@@ -60,21 +64,31 @@ Route::middleware(['auth', 'active', 'session.limits'])->group(function (): void
         Route::post('/barangay/resources/{item}/transactions', [ResourceController::class, 'transact'])->name('barangay.resources.transact');
         Route::get('/barangay/map', [PortalOverviewController::class, 'barangayMap'])->name('barangay.map.index');
         Route::get('/barangay/reports', [PortalOverviewController::class, 'barangayReports'])->name('barangay.reports.index');
+        Route::post('/barangay/concerns/{concern}', [ConcernManagementController::class, 'barangay'])->name('barangay.concerns.update');
         Route::get('/barangay/evacuees', [EvacueeController::class, 'barangay'])->name('barangay.evacuees.index');
         Route::post('/barangay/evacuees/register', [EvacueeController::class, 'register'])->name('barangay.evacuees.register');
         Route::post('/barangay/evacuees/households/{household}/check-in', [EvacueeController::class, 'checkIn'])->name('barangay.evacuees.checkin');
         Route::post('/barangay/evacuees/{checkin}/check-out', [EvacueeController::class, 'checkOut'])->name('barangay.evacuees.checkout');
+        Route::post('/barangay/transfers/{transfer}/confirm', [CenterTransferController::class, 'confirm'])->name('barangay.transfers.confirm');
     });
     Route::get('/municipal/dashboard', [PortalOverviewController::class, 'municipalDashboard'])
         ->middleware('role:municipal_admin')->name('municipal.dashboard');
     Route::get('/municipal/centers', [CenterDirectoryController::class, 'municipal'])
         ->middleware('role:municipal_admin')->name('municipal.centers.index');
+    Route::post('/municipal/centers', [CenterDirectoryController::class, 'store'])
+        ->middleware('role:municipal_admin')->name('municipal.centers.store');
+    Route::post('/municipal/centers/{center}/assign', [CenterDirectoryController::class, 'assign'])
+        ->middleware('role:municipal_admin')->name('municipal.centers.assign');
     Route::get('/municipal/evacuees', [EvacueeController::class, 'municipal'])
         ->middleware('role:municipal_admin')->name('municipal.evacuees.index');
+    Route::post('/municipal/evacuees/{checkin}/transfers', [CenterTransferController::class, 'request'])
+        ->middleware('role:municipal_admin')->name('municipal.transfers.request');
     Route::get('/municipal/map', [PortalOverviewController::class, 'municipalMap'])
         ->middleware('role:municipal_admin')->name('municipal.map.index');
     Route::get('/municipal/reports', [PortalOverviewController::class, 'municipalReports'])
         ->middleware('role:municipal_admin')->name('municipal.reports.index');
+    Route::post('/municipal/concerns/{concern}', [ConcernManagementController::class, 'municipal'])
+        ->middleware('role:municipal_admin')->name('municipal.concerns.update');
     Route::middleware('role:municipal_admin')->group(function (): void {
         Route::get('/municipal/alerts', [AlertController::class, 'municipal'])->name('municipal.alerts.index');
         Route::post('/municipal/alerts', [AlertController::class, 'publish'])->name('municipal.alerts.publish');

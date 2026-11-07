@@ -10,8 +10,11 @@ use App\Enums\Role;
 use App\Models\Barangay;
 use App\Models\CenterService;
 use App\Models\EvacuationCenter;
+use App\Models\Household;
+use App\Models\HouseholdMember;
 use App\Models\Municipality;
 use App\Models\User;
+use App\Services\CheckinService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -88,6 +91,44 @@ class CenterManagementTest extends TestCase
         ])->assertSessionHasErrors('capacity');
         $this->assertSame(100, $center->fresh()->capacity);
         $this->assertSame(1, $center->fresh()->version);
+    }
+
+    public function test_admins_can_create_centers_and_municipal_assignment_blocks_active_checkins(): void
+    {
+        $municipality = Municipality::factory()->create();
+        $first = Barangay::factory()->create(['municipality_id' => $municipality->id]);
+        $second = Barangay::factory()->create(['municipality_id' => $municipality->id]);
+        $barangayAdmin = $this->admin($municipality, Role::BarangayAdmin, $first);
+        $municipalAdmin = $this->admin($municipality, Role::MunicipalAdmin);
+
+        $this->actingAs($barangayAdmin)->post(route('barangay.centers.store'), [
+            'name' => 'New Gym', 'address' => 'Purok 1', 'capacity' => 50,
+            'operating_status' => 'active', 'barangay_id' => $second->id,
+        ])->assertRedirect();
+        $center = EvacuationCenter::query()->where('name', 'New Gym')->firstOrFail();
+        $this->assertSame($first->id, $center->barangay_id);
+
+        $this->actingAs($municipalAdmin)->post(route('municipal.centers.assign', $center), [
+            'barangay_id' => $second->id, 'capacity' => 70,
+            'operating_status' => 'standby', 'version' => $center->version,
+        ])->assertRedirect();
+        $center->refresh();
+        $this->assertSame($second->id, $center->barangay_id);
+        $this->assertSame(70, $center->capacity);
+        $this->assertSame(2, $center->version);
+        $this->assertDatabaseHas('audit_events', ['action' => 'center.assigned', 'subject_id' => $center->id]);
+
+        $center->forceFill(['operating_status' => CenterOperatingStatus::Active])->save();
+        $household = Household::factory()->create(['barangay_id' => $second->id]);
+        $member = HouseholdMember::factory()->create(['household_id' => $household->id]);
+        $secondAdmin = $this->admin($municipality, Role::BarangayAdmin, $second);
+        app(CheckinService::class)->checkIn($household, $center, $secondAdmin, [$member->id]);
+        $center->refresh();
+        $this->post(route('municipal.centers.assign', $center), [
+            'barangay_id' => $first->id, 'capacity' => 70,
+            'operating_status' => 'active', 'version' => $center->version,
+        ])->assertSessionHasErrors('barangay_id');
+        $this->assertSame($second->id, $center->fresh()->barangay_id);
     }
 
     private function admin(Municipality $municipality, Role $role, ?Barangay $barangay = null): User

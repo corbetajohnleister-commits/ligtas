@@ -34,8 +34,28 @@
                         <label class="text-xs font-bold">Access / operational note<textarea name="access_note" maxlength="2000" class="auth-input mt-2 !pr-3">{{ old('access_note', $selected->access_note) }}</textarea></label>
                         <button type="submit" class="ui-button ui-button-primary">Save local center update</button>
                     </form>
+                @else
+                    <form method="POST" action="{{ route('municipal.centers.assign', $selected) }}" class="mt-6 grid gap-4 border-t pt-5">@csrf<input type="hidden" name="version" value="{{ $selected->version }}">
+                        <h3 class="font-heading font-bold">Manage assignment</h3>
+                        <label class="text-xs font-bold">Assigned barangay<select name="barangay_id" class="auth-input mt-2 !pr-3">@foreach($barangays as $barangay)<option value="{{ $barangay->id }}" @selected($selected->barangay_id === $barangay->id)>{{ $barangay->name }}</option>@endforeach</select></label>
+                        <label class="text-xs font-bold">Verified capacity<input name="capacity" type="number" min="{{ $selected->occupancy_people }}" value="{{ $selected->capacity }}" required class="auth-input mt-2 !pr-3"></label>
+                        <label class="text-xs font-bold">Municipal status<select name="operating_status" class="auth-input mt-2 !pr-3">@foreach(['active' => 'Active', 'closed' => 'Closed', 'standby' => 'Standby'] as $value => $label)<option value="{{ $value }}" @selected($selected->operating_status->value === $value)>{{ $label }}</option>@endforeach</select></label>
+                        <button type="submit" class="ui-button ui-button-primary">Save center assignment</button>
+                    </form>
                 @endif
             @else<p class="text-sm text-muted">Select a center to see its details.</p>@endif
         </aside>
     </div>
+    <section class="ui-card mt-6 p-5"><h2 class="font-heading text-xl font-bold">Create evacuation center</h2>
+        <form method="POST" action="{{ $role->value === 'barangay_admin' ? route('barangay.centers.store') : route('municipal.centers.store') }}" class="mt-4 grid gap-4 md:grid-cols-2">@csrf
+            <label class="text-xs font-bold">Center name<input name="name" required maxlength="150" class="auth-input mt-2 !pr-3"></label>
+            <label class="text-xs font-bold">Address<input name="address" required maxlength="255" class="auth-input mt-2 !pr-3"></label>
+            <label class="text-xs font-bold">Purok<input name="purok" maxlength="100" class="auth-input mt-2 !pr-3"></label>
+            @if($role->value === 'municipal_admin')<label class="text-xs font-bold">Barangay<select name="barangay_id" required class="auth-input mt-2 !pr-3"><option value="">Select barangay</option>@foreach($barangays as $barangay)<option value="{{ $barangay->id }}">{{ $barangay->name }}</option>@endforeach</select></label>@endif
+            <label class="text-xs font-bold">Capacity<input name="capacity" type="number" min="1" required class="auth-input mt-2 !pr-3"></label>
+            <label class="text-xs font-bold">Status<select name="operating_status" class="auth-input mt-2 !pr-3"><option value="active">Active</option><option value="standby">Standby</option><option value="closed">Closed</option></select></label>
+            <fieldset class="md:col-span-2"><legend class="text-xs font-bold">Services</legend><div class="mt-2 flex flex-wrap gap-3">@foreach($services as $service)<label class="flex items-center gap-2 text-xs"><input type="checkbox" name="services[]" value="{{ $service->id }}">{{ $service->label }}</label>@endforeach</div></fieldset>
+            <button type="submit" class="ui-button ui-button-primary">Create center</button>
+        </form>
+    </section>
 </x-layouts.app>

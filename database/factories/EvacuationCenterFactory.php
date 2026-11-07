@@ -29,6 +29,7 @@ class EvacuationCenterFactory extends Factory
             'operating_status' => CenterOperatingStatus::Active,
             'occupancy_people' => 0,
             'occupancy_households' => 0,
+            'version' => 1,
         ];
     }
 }

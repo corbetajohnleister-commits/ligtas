@@ -14,15 +14,13 @@ use App\Notifications\AdminInvitationNotification;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
-use Laravel\Fortify\Fortify;
-use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
 class AdminInvitationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_barangay_invitation_is_signed_single_use_and_requires_two_factor_setup(): void
+    public function test_barangay_invitation_is_signed_single_use_and_activates_account(): void
     {
         $municipality = Municipality::factory()->create();
         $barangay = Barangay::factory()->create(['municipality_id' => $municipality->id]);
@@ -62,13 +60,14 @@ class AdminInvitationTest extends TestCase
         $this->post($url, [
             'password' => 'Strong!TestPass123',
             'password_confirmation' => 'Strong!TestPass123',
-        ])->assertRedirect(route('admin.two-factor.setup'));
+        ])->assertRedirect(route('barangay.dashboard'));
 
         $user = User::query()->where('email', 'liza@ligtas.gov')->firstOrFail();
-        $this->assertSame(AccountStatus::Invited, $user->status);
-        $this->get(route('admin.two-factor.setup'))->assertOk();
-        $this->get(route('barangay.dashboard'))->assertRedirect(route('login'));
+        $this->assertSame(AccountStatus::Active, $user->status);
+        $this->get(route('barangay.dashboard'))->assertOk();
         $this->assertDatabaseHas('audit_events', ['action' => 'admin.invitation.accepted']);
+        $this->assertDatabaseHas('audit_events', ['action' => 'admin.account.activated']);
+        $this->post(route('logout'));
         $this->get($url)->assertNotFound();
     }
 
@@ -108,28 +107,6 @@ class AdminInvitationTest extends TestCase
         $resident = User::factory()->create(['municipality_id' => $municipality->id, 'barangay_id' => $barangay->id]);
         $this->actingAs($resident)->get(route('municipal.invitations.index'))->assertForbidden();
         $this->assertDatabaseCount('admin_invitations', 0);
-    }
-
-    public function test_invited_admin_becomes_active_only_after_confirming_two_factor(): void
-    {
-        $municipality = Municipality::factory()->create();
-        $admin = $this->municipalAdmin($municipality);
-        $admin->forceFill(['status' => AccountStatus::Invited, 'two_factor_confirmed_at' => null])->save();
-
-        $this->actingAs($admin->fresh())->withSession(['auth.password_confirmed_at' => now()->timestamp])
-            ->from(route('admin.two-factor.setup'))
-            ->post(route('two-factor.enable'))
-            ->assertRedirect(route('admin.two-factor.setup'));
-
-        $this->assertSame(AccountStatus::Invited, $admin->fresh()->status);
-        $secret = Fortify::currentEncrypter()->decrypt($admin->fresh()->two_factor_secret);
-        $code = (new Google2FA)->getCurrentOtp($secret);
-
-        $this->post(route('two-factor.confirm'), ['code' => $code])
-            ->assertRedirect(route('municipal.dashboard'));
-        $this->assertSame(AccountStatus::Active, $admin->fresh()->status);
-        $this->get(route('municipal.dashboard'))->assertOk();
-        $this->assertDatabaseHas('audit_events', ['action' => 'admin.account.activated']);
     }
 
     public function test_expired_invitation_link_is_rejected(): void
@@ -223,7 +200,6 @@ class AdminInvitationTest extends TestCase
             'barangay_id' => null,
             'role' => Role::MunicipalAdmin,
             'status' => AccountStatus::Active,
-            'two_factor_confirmed_at' => now(),
         ]);
     }
 }

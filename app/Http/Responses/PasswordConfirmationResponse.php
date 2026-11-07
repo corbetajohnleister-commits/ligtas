@@ -19,8 +19,6 @@ class PasswordConfirmationResponse implements PasswordConfirmedResponse
         $request->session()->forget('url.intended');
         $user = $request->user();
 
-        return redirect()->to($user instanceof User && $user->role->value !== 'resident'
-            ? route('admin.two-factor.setup')
-            : route('resident.home'));
+        return redirect()->to($user instanceof User ? $user->role->homePath() : route('login'));
     }
 }

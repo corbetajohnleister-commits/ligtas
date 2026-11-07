@@ -8,7 +8,8 @@ test('login tabs and password toggle work', async ({ page }) => {
     });
 
     await page.setViewportSize({ width: 1440, height: 1008 });
-    await page.goto('/login?role=resident');
+    await page.goto('/');
+    await expect(page).toHaveURL(/\/login$/);
     await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
     await expect(page.locator('input[name="portal"]')).toHaveValue('resident');
     await page.screenshot({ path: 'test-results/login-resident.png' });

@@ -1,4 +1,0 @@
-<x-layouts.auth :title="__('auth_ui.two_factor_title')" :eyebrow="__('auth_ui.account_access')">
-    <h2 class="font-heading mt-5 text-3xl font-extrabold">{{ __('auth_ui.two_factor_title') }}</h2><p class="mt-4 text-sm text-muted">{{ __('auth_ui.two_factor_detail') }}</p>
-    <form method="POST" action="{{ route('two-factor.login.store') }}" class="mt-7">@csrf<label for="code" class="text-xs font-bold">{{ __('auth_ui.authenticator_code') }}</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" class="auth-input mt-2 !pr-3"><label for="recovery_code" class="mt-5 block text-xs font-bold">{{ __('auth_ui.recovery_code') }}</label><input id="recovery_code" name="recovery_code" class="auth-input mt-2 !pr-3">@if($errors->any())<p role="alert" class="mt-2 text-xs text-danger">{{ $errors->first() }}</p>@endif<button type="submit" class="ui-button ui-button-primary mt-5 w-full">{{ __('auth_ui.verify_action') }}</button></form>
-</x-layouts.auth>

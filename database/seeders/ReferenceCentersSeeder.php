@@ -48,7 +48,7 @@ class ReferenceCentersSeeder extends Seeder
                 ['R', 'EC-R01', 'Rizal National High School', 350, 100, 25, null, null],
             ] as [$code, $reference, $name, $capacity, $people, $households, $lead, $mobile]) {
                 $barangay = $barangays->get($code);
-                $center = EvacuationCenter::query()->updateOrCreate(['reference' => $reference], [
+                $center = EvacuationCenter::query()->firstOrCreate(['reference' => $reference], [
                     'barangay_id' => $barangay->id,
                     'name' => $name,
                     'address' => $barangay->name.', Malisbong',

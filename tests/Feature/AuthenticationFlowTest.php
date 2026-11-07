@@ -75,38 +75,19 @@ class AuthenticationFlowTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_admin_must_confirm_two_factor_before_dashboard(): void
+    public function test_active_admin_can_open_dashboard_without_two_factor(): void
     {
         $admin = $this->resident();
         $admin->forceFill(['role' => Role::BarangayAdmin])->save();
 
-        $this->actingAs($admin)
-            ->get('/barangay/dashboard')
-            ->assertRedirect(route('admin.two-factor.setup'));
-
-        $admin->forceFill(['two_factor_confirmed_at' => now()])->save();
-
-        $this->get('/barangay/dashboard')->assertOk();
+        $this->actingAs($admin)->get('/barangay/dashboard')->assertOk();
     }
 
-    public function test_password_confirmation_returns_admin_to_two_factor_setup(): void
+    public function test_two_factor_endpoints_are_unavailable(): void
     {
-        $admin = $this->resident();
-        $admin->forceFill(['role' => Role::BarangayAdmin])->save();
-
-        $this->actingAs($admin->fresh())
-            ->from(route('admin.two-factor.setup'))
-            ->post(route('two-factor.enable'))
-            ->assertRedirect(route('password.confirm'));
-
-        $this->post(route('password.confirm.store'), ['password' => 'Strong!TestPass123'])
-            ->assertRedirect(route('admin.two-factor.setup'));
-
-        $this->from(route('admin.two-factor.setup'))
-            ->post(route('two-factor.enable'))
-            ->assertRedirect(route('admin.two-factor.setup'));
-
-        $this->assertNotNull($admin->fresh()->getRawOriginal('two_factor_secret'));
+        $this->get('/admin/two-factor/setup')->assertNotFound();
+        $this->post('/user/two-factor-authentication')->assertNotFound();
+        $this->post('/two-factor-challenge')->assertNotFound();
     }
 
     public function test_suspended_session_is_revoked_on_next_request(): void
@@ -141,7 +122,6 @@ class AuthenticationFlowTest extends TestCase
         $admin = $this->resident();
         $admin->forceFill([
             'role' => Role::BarangayAdmin,
-            'two_factor_confirmed_at' => now(),
         ])->save();
 
         $this->actingAs($admin->fresh())

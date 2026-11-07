@@ -25,6 +25,7 @@
             'dashboard' => $role === 'barangay_admin' ? 'barangay.dashboard' : 'municipal.dashboard',
             'find_centers' => 'resident.centers.index',
             'accounts_access' => 'municipal.accounts.index',
+            'evacuation_centers' => $role === 'barangay_admin' ? 'barangay.centers.index' : 'municipal.centers.index',
         ];
     @endphp
     <div class="app-shell">

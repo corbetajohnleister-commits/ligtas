@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Auth\AdminAccountController;
 use App\Http\Controllers\Auth\AdminInvitationController;
-use App\Http\Controllers\Auth\AdminTwoFactorController;
 use App\Http\Controllers\Auth\ResidentRegistrationController;
+use App\Http\Controllers\CenterDirectoryController;
 use App\Http\Controllers\CenterFinderController;
 use Illuminate\Support\Facades\Route;
 
@@ -30,13 +30,17 @@ Route::middleware(['auth', 'active', 'session.limits'])->group(function (): void
         ->middleware(['verified', 'role:resident'])->name('resident.home');
     Route::get('/resident/centers', [CenterFinderController::class, 'resident'])
         ->middleware(['verified', 'role:resident'])->name('resident.centers.index');
-    Route::get('/admin/two-factor/setup', [AdminTwoFactorController::class, 'show'])
-        ->middleware('role:barangay_admin,municipal_admin')->name('admin.two-factor.setup');
     Route::view('/barangay/dashboard', 'pages.auth.portal-home', ['role' => 'barangay_admin'])
-        ->middleware(['role:barangay_admin', 'admin.twofactor'])->name('barangay.dashboard');
+        ->middleware('role:barangay_admin')->name('barangay.dashboard');
+    Route::get('/barangay/centers', [CenterDirectoryController::class, 'barangay'])
+        ->middleware('role:barangay_admin')->name('barangay.centers.index');
+    Route::post('/barangay/centers/{center}', [CenterDirectoryController::class, 'update'])
+        ->middleware('role:barangay_admin')->name('barangay.centers.update');
     Route::view('/municipal/dashboard', 'pages.auth.portal-home', ['role' => 'municipal_admin'])
-        ->middleware(['role:municipal_admin', 'admin.twofactor'])->name('municipal.dashboard');
-    Route::middleware(['role:municipal_admin', 'admin.twofactor'])->group(function (): void {
+        ->middleware('role:municipal_admin')->name('municipal.dashboard');
+    Route::get('/municipal/centers', [CenterDirectoryController::class, 'municipal'])
+        ->middleware('role:municipal_admin')->name('municipal.centers.index');
+    Route::middleware('role:municipal_admin')->group(function (): void {
         Route::get('/municipal/accounts', [AdminAccountController::class, 'index'])->name('municipal.accounts.index');
         Route::post('/municipal/accounts/{user}/suspend', [AdminAccountController::class, 'suspend'])->name('municipal.accounts.suspend');
         Route::post('/municipal/accounts/{user}/reinstate', [AdminAccountController::class, 'reinstate'])->name('municipal.accounts.reinstate');
@@ -49,7 +53,7 @@ Route::middleware(['auth', 'active', 'session.limits'])->group(function (): void
 });
 
 Route::get('/', function () {
-    return redirect()->route('centers.index');
+    return redirect()->route('login');
 });
 
 if (app()->environment(['local', 'testing'])) {

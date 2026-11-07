@@ -7,10 +7,9 @@ namespace App\Http\Responses;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Laravel\Fortify\Contracts\LoginResponse;
-use Laravel\Fortify\Contracts\TwoFactorLoginResponse;
 use Symfony\Component\HttpFoundation\Response;
 
-class RoleLoginResponse implements LoginResponse, TwoFactorLoginResponse
+class RoleLoginResponse implements LoginResponse
 {
     public function toResponse($request): Response
     {

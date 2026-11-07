@@ -159,7 +159,7 @@ class AdminInvitationController extends Controller
             ]);
             $user->forceFill([
                 'role' => $invitation->role,
-                'status' => AccountStatus::Invited,
+                'status' => AccountStatus::Active,
                 'email_verified_at' => now(),
             ])->save();
             $invitation->forceFill(['accepted_at' => now()])->save();
@@ -170,8 +170,9 @@ class AdminInvitationController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
         $this->audit($request, 'admin.invitation.accepted', $invitation, $user);
+        $this->audit($request, 'admin.account.activated', $invitation, $user);
 
-        return redirect()->route('admin.two-factor.setup');
+        return redirect()->to($user->role->homePath());
     }
 
     private function validInvitation(string $token): AdminInvitation

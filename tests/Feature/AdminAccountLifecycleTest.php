@@ -101,7 +101,6 @@ class AdminAccountLifecycleTest extends TestCase
             'barangay_id' => $barangay?->id,
             'role' => $role,
             'status' => AccountStatus::Active,
-            'two_factor_confirmed_at' => now(),
         ]);
     }
 }

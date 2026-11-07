@@ -16,7 +16,6 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
-use Laravel\Fortify\TwoFactorAuthenticatable;
 
 /**
  * @property Role $role
@@ -24,11 +23,11 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property int $session_version
  */
 #[Fillable(['name', 'email', 'mobile', 'password', 'municipality_id', 'barangay_id', 'terms_version', 'consented_at'])]
-#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'mobile', 'last_login_ip'])]
+#[Hidden(['password', 'remember_token', 'mobile', 'last_login_ip'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, TwoFactorAuthenticatable;
+    use HasFactory, Notifiable;
 
     protected $attributes = ['session_version' => 1];
 

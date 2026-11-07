@@ -14,7 +14,6 @@ return [
     'admin_absolute_minutes' => (int) env('LIGTAS_ADMIN_ABSOLUTE_MINUTES', 720),
     'resident_absolute_minutes' => (int) env('LIGTAS_RESIDENT_ABSOLUTE_MINUTES', 20160),
     'remember_minutes' => (int) env('LIGTAS_REMEMBER_MINUTES', 20160),
-    'require_admin_2fa' => (bool) env('LIGTAS_REQUIRE_ADMIN_2FA', true),
     'admin_email_domains' => explode(',', env('LIGTAS_ADMIN_EMAIL_DOMAINS', 'ligtas.gov')),
     'invitation_hours' => (int) env('LIGTAS_INVITATION_HOURS', 72),
     'terms_version' => env('LIGTAS_TERMS_VERSION', '2026-05'),

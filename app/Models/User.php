@@ -21,6 +21,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 /**
  * @property Role $role
  * @property AccountStatus $status
+ * @property int $session_version
  */
 #[Fillable(['name', 'email', 'mobile', 'password', 'municipality_id', 'barangay_id', 'terms_version', 'consented_at'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'mobile', 'last_login_ip'])]
@@ -28,6 +29,8 @@ class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, TwoFactorAuthenticatable;
+
+    protected $attributes = ['session_version' => 1];
 
     public function getRouteKeyName(): string
     {
@@ -79,6 +82,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'status' => AccountStatus::class,
             'last_login_at' => 'datetime',
             'consented_at' => 'datetime',
+            'session_version' => 'integer',
         ];
     }
 }

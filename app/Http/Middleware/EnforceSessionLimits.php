@@ -19,6 +19,14 @@ class EnforceSessionLimits
      */
     public function handle(Request $request, Closure $next): Response
     {
+        if ($request->session()->get('auth_session_version') !== $request->user()?->session_version) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')->with('session_expired', true);
+        }
+
         $now = now()->timestamp;
         $started = (int) $request->session()->get('auth_started_at', $now);
         $last = (int) $request->session()->get('auth_last_activity_at', $now);

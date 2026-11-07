@@ -32,6 +32,7 @@ class ResetUserPassword implements ResetsUserPasswords
         $user->forceFill([
             'password' => Hash::make($input['password']),
             'remember_token' => Str::random(60),
+            'session_version' => $user->session_version + 1,
         ])->save();
 
         DB::table('sessions')->where('user_id', $user->id)->delete();

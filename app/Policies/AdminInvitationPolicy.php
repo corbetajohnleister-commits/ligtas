@@ -46,6 +46,21 @@ class AdminInvitationPolicy
             && $adminInvitation->revoked_at === null;
     }
 
+    public function resend(User $user, AdminInvitation $adminInvitation): bool
+    {
+        return $this->view($user, $adminInvitation)
+            && $adminInvitation->token_hash !== null
+            && $adminInvitation->accepted_at === null
+            && $adminInvitation->revoked_at === null;
+    }
+
+    public function revoke(User $user, AdminInvitation $adminInvitation): bool
+    {
+        return $this->view($user, $adminInvitation)
+            && $adminInvitation->accepted_at === null
+            && $adminInvitation->revoked_at === null;
+    }
+
     /**
      * Determine whether the user can delete the model.
      */

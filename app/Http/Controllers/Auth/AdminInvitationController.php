@@ -8,6 +8,7 @@ use App\Enums\AccountStatus;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AcceptAdminInvitationRequest;
+use App\Http\Requests\RevokeAdminInvitationRequest;
 use App\Http\Requests\StoreAdminInvitationRequest;
 use App\Models\AdminInvitation;
 use App\Models\AuditEvent;
@@ -96,6 +97,43 @@ class AdminInvitationController extends Controller
         return redirect()->route('municipal.invitations.index')->with('status', 'Invitation approved and sent.');
     }
 
+    public function resend(Request $request, AdminInvitation $invitation): RedirectResponse
+    {
+        abort_unless($invitation->municipality_id === $request->user()->municipality_id, 404);
+        $token = Str::random(64);
+        $invitation = DB::transaction(function () use ($invitation, $token): AdminInvitation {
+            $locked = AdminInvitation::query()->lockForUpdate()->findOrFail($invitation->id);
+            Gate::authorize('resend', $locked);
+            $locked->forceFill([
+                'token_hash' => hash('sha256', $token),
+                'expires_at' => now()->addHours(config('ligtas.invitation_hours')),
+            ])->save();
+
+            return $locked;
+        });
+
+        $this->audit($request, 'admin.invitation.resent', $invitation);
+        $this->send($invitation, $token);
+
+        return redirect()->route('municipal.invitations.index')->with('status', 'A new invitation link was sent.');
+    }
+
+    public function revoke(RevokeAdminInvitationRequest $request, AdminInvitation $invitation): RedirectResponse
+    {
+        abort_unless($invitation->municipality_id === $request->user()->municipality_id, 404);
+        $invitation = DB::transaction(function () use ($invitation): AdminInvitation {
+            $locked = AdminInvitation::query()->lockForUpdate()->findOrFail($invitation->id);
+            Gate::authorize('revoke', $locked);
+            $locked->forceFill(['revoked_at' => now(), 'token_hash' => null])->save();
+
+            return $locked;
+        });
+
+        $this->audit($request, 'admin.invitation.revoked', $invitation, null, $request->validated('reason'));
+
+        return redirect()->route('municipal.invitations.index')->with('status', 'Invitation revoked.');
+    }
+
     public function show(string $token): View
     {
         $invitation = $this->validInvitation($token);
@@ -155,7 +193,7 @@ class AdminInvitationController extends Controller
         Notification::route('mail', $invitation->email)->notify(new AdminInvitationNotification($invitation->name, $url));
     }
 
-    private function audit(Request $request, string $action, AdminInvitation $invitation, ?User $subject = null): void
+    private function audit(Request $request, string $action, AdminInvitation $invitation, ?User $subject = null, ?string $reason = null): void
     {
         $actor = $request->user();
         AuditEvent::query()->create([
@@ -164,6 +202,7 @@ class AdminInvitationController extends Controller
             'action' => $action,
             'subject_type' => $subject ? User::class : AdminInvitation::class,
             'subject_id' => $subject ? $subject->id : $invitation->id,
+            'after' => $reason === null ? null : ['reason' => $reason],
             'ip' => $request->ip(),
             'user_agent' => $request->userAgent(),
         ]);

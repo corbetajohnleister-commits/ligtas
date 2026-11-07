@@ -22,6 +22,8 @@ class RecordSuccessfulLogin
             'last_login_ip' => request()->ip(),
         ])->save();
 
+        request()->session()->put('auth_session_version', $event->user->session_version);
+
         AuditEvent::create([
             'actor_id' => $event->user->id,
             'actor_role' => $event->user->role->value,

@@ -20,6 +20,12 @@
             'alerts' => 'bell', 'reports' => 'file-chart-column',
             'report_concern' => 'message-square', 'accounts_access' => 'lock-keyhole',
         ];
+        $destinations = [
+            'home' => 'resident.home',
+            'dashboard' => $role === 'barangay_admin' ? 'barangay.dashboard' : 'municipal.dashboard',
+            'find_centers' => 'centers.index',
+            'accounts_access' => 'municipal.accounts.index',
+        ];
     @endphp
     <div class="app-shell">
         <aside class="app-sidebar" id="sidebar" x-show="wide || menuOpen" x-cloak x-trap.noscroll="menuOpen" x-on:keydown.escape.window="menuOpen = false">
@@ -27,7 +33,11 @@
             <div class="mb-6 flex items-center gap-3 border-b border-white/20 px-2 pb-6"><span class="flex size-[42px] items-center justify-center rounded-xl bg-primary"><x-icon.shield class="size-6" /></span><div><strong class="font-heading text-lg">{{ __('ui.brand') }}</strong><p class="text-[9px] text-faint">{{ __('ui.network') }}</p></div></div>
             <nav aria-label="{{ __('ui.menu') }}" class="grid gap-1">
                 @foreach($navigation as $item)
-                    <span class="sidebar-link" @if($loop->first) aria-current="page" @endif><x-dynamic-component :component="'icon.'.$icons[$item]" class="size-5 shrink-0" />{{ __('ui.'.$item) }}</span>
+                    @if(isset($destinations[$item]))
+                        <a href="{{ route($destinations[$item]) }}" class="sidebar-link" @if(request()->routeIs($destinations[$item])) aria-current="page" @endif><x-dynamic-component :component="'icon.'.$icons[$item]" class="size-5 shrink-0" />{{ __('ui.'.$item) }}</a>
+                    @else
+                        <span class="sidebar-link"><x-dynamic-component :component="'icon.'.$icons[$item]" class="size-5 shrink-0" />{{ __('ui.'.$item) }}</span>
+                    @endif
                 @endforeach
             </nav>
             <div class="mt-6 rounded-lg bg-white/5 p-3 text-[10px] text-faint"><span>{{ __('ui.current_scope') }}</span><br><strong class="text-xs text-white">{{ __('ui.'.$role) }} · {{ __('ui.municipality') }}</strong><br><span>{{ __('ui.scope_detail_'.$role) }}</span></div>

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Auth\AdminAccountController;
 use App\Http\Controllers\Auth\AdminInvitationController;
 use App\Http\Controllers\Auth\AdminTwoFactorController;
 use App\Http\Controllers\Auth\ResidentRegistrationController;
@@ -33,9 +34,14 @@ Route::middleware(['auth', 'active', 'session.limits'])->group(function (): void
     Route::view('/municipal/dashboard', 'pages.auth.portal-home', ['role' => 'municipal_admin'])
         ->middleware(['role:municipal_admin', 'admin.twofactor'])->name('municipal.dashboard');
     Route::middleware(['role:municipal_admin', 'admin.twofactor'])->group(function (): void {
+        Route::get('/municipal/accounts', [AdminAccountController::class, 'index'])->name('municipal.accounts.index');
+        Route::post('/municipal/accounts/{user}/suspend', [AdminAccountController::class, 'suspend'])->name('municipal.accounts.suspend');
+        Route::post('/municipal/accounts/{user}/reinstate', [AdminAccountController::class, 'reinstate'])->name('municipal.accounts.reinstate');
         Route::get('/municipal/invitations', [AdminInvitationController::class, 'index'])->name('municipal.invitations.index');
         Route::post('/municipal/invitations', [AdminInvitationController::class, 'store'])->name('municipal.invitations.store');
         Route::post('/municipal/invitations/{invitation}/approve', [AdminInvitationController::class, 'approve'])->name('municipal.invitations.approve');
+        Route::post('/municipal/invitations/{invitation}/resend', [AdminInvitationController::class, 'resend'])->middleware('throttle:5,60')->name('municipal.invitations.resend');
+        Route::post('/municipal/invitations/{invitation}/revoke', [AdminInvitationController::class, 'revoke'])->name('municipal.invitations.revoke');
     });
 });
 

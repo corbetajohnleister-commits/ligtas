@@ -1,7 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Policies;
 
+use App\Enums\AccountStatus;
+use App\Enums\Role;
 use App\Models\User;
 
 class UserPolicy
@@ -11,7 +15,7 @@ class UserPolicy
      */
     public function viewAny(User $user): bool
     {
-        return false;
+        return $user->role === Role::MunicipalAdmin && $user->status === AccountStatus::Active;
     }
 
     /**
@@ -19,7 +23,27 @@ class UserPolicy
      */
     public function view(User $user, User $model): bool
     {
-        return false;
+        return $this->viewAny($user)
+            && $user->municipality_id === $model->municipality_id
+            && in_array($model->role, [Role::BarangayAdmin, Role::MunicipalAdmin], true);
+    }
+
+    public function suspend(User $user, User $model): bool
+    {
+        if (! $this->view($user, $model) || $user->id === $model->id || $model->status !== AccountStatus::Active) {
+            return false;
+        }
+
+        return $model->role !== Role::MunicipalAdmin
+            || User::query()->where('municipality_id', $model->municipality_id)
+                ->where('role', Role::MunicipalAdmin->value)
+                ->where('status', AccountStatus::Active->value)->count() > 1;
+    }
+
+    public function reinstate(User $user, User $model): bool
+    {
+        return $this->view($user, $model) && $user->id !== $model->id
+            && $model->status === AccountStatus::Suspended;
     }
 
     /**

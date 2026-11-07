@@ -171,6 +171,51 @@ class AdminInvitationTest extends TestCase
         $this->post(route('municipal.invitations.approve', $invitation))->assertNotFound();
     }
 
+    public function test_resend_rotates_the_link_and_revoke_invalidates_it(): void
+    {
+        $municipality = Municipality::factory()->create();
+        $admin = $this->municipalAdmin($municipality);
+        $barangay = Barangay::factory()->create(['municipality_id' => $municipality->id]);
+        Notification::fake();
+
+        $this->actingAs($admin)->post(route('municipal.invitations.store'), [
+            'name' => 'Liza Dizon', 'email' => 'liza@ligtas.gov',
+            'role' => 'barangay_admin', 'barangay_id' => $barangay->id,
+        ])->assertRedirect();
+        $invitation = AdminInvitation::query()->firstOrFail();
+        $originalHash = $invitation->token_hash;
+        $links = [];
+        Notification::assertSentOnDemand(AdminInvitationNotification::class, function (AdminInvitationNotification $notification) use (&$links): bool {
+            $links[] = $notification->acceptUrl;
+
+            return true;
+        });
+
+        $this->post(route('municipal.invitations.resend', $invitation))->assertRedirect();
+        $this->assertNotSame($originalHash, $invitation->fresh()->token_hash);
+        $links = [];
+        Notification::assertSentOnDemand(AdminInvitationNotification::class, function (AdminInvitationNotification $notification) use (&$links): bool {
+            $links[] = $notification->acceptUrl;
+
+            return true;
+        });
+        $this->assertCount(2, $links);
+        $this->post(route('logout'));
+        $this->get($links[0])->assertNotFound();
+        $this->get($links[1])->assertOk();
+
+        $this->actingAs($admin)->post(route('municipal.invitations.revoke', $invitation), [
+            'reason' => 'Access request was cancelled', 'current_password' => 'incorrect',
+        ])->assertSessionHasErrors('current_password');
+        $this->assertNull($invitation->fresh()->revoked_at);
+        $this->post(route('municipal.invitations.revoke', $invitation), [
+            'reason' => 'Access request was cancelled', 'current_password' => 'Strong!TestPass123',
+        ])->assertRedirect();
+        $this->post(route('logout'));
+        $this->get($links[1])->assertNotFound();
+        $this->assertDatabaseHas('audit_events', ['action' => 'admin.invitation.revoked']);
+    }
+
     private function municipalAdmin(Municipality $municipality): User
     {
         return User::factory()->create([

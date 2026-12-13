@@ -30,7 +30,7 @@ class AdminInvitationController extends Controller
 {
     public function index(Request $request): View
     {
-        Gate::Authorize('viewAny', AdminInvitation::class);
+        Gate::authorize('viewAny', AdminInvitation::class);
 
         return view('pages.auth.invitations', [
             'invitations' => AdminInvitation::query()->where('municipality_id', $request->user()->municipality_id)

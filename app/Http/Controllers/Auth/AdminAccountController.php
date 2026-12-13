@@ -23,7 +23,7 @@ class AdminAccountController extends Controller
 {
     public function index(Request $request): View
     {
-        Gate::uthorize('viewAny', User::class);
+        Gate::authorize('viewAny', User::class);
 
         return view('pages.auth.accounts', [
             'accounts' => User::query()->with('barangay')

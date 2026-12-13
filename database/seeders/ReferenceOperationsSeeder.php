@@ -26,7 +26,7 @@ class ReferenceOperationsSeeder extends Seeder
             throw new \RuntimeException('Reference operations may only be seeded in local, testing, or demo environments.');
         }
 
-        $municipality = Municipality::query()->where('code', 'MALISBONG')->firstOrFail();
+        $municipality = Municipality::query()->where('code', 'Mainit')->firstOrFail();
         $poblacion = Barangay::query()->where('municipality_id', $municipality->id)->where('code', 'P')->firstOrFail();
         $localAdmin = User::query()->where('email', 'jose.reyes@ligtas.gov')->firstOrFail();
         $municipalAdmin = User::query()->where('email', 'amelia.cruz@ligtas.gov')->first();
@@ -87,7 +87,7 @@ class ReferenceOperationsSeeder extends Seeder
             'stock_item_id' => $firstAid->id,
             'quantity' => 76,
             'priority' => 'urgent',
-            'reason' => 'Replenish first-aid kits for the Malisbong Sports Complex.',
+            'reason' => 'Replenish first-aid kits for the Mainit Sports Complex.',
             'status' => 'pending',
             'requested_by' => $localAdmin->id,
         ]);

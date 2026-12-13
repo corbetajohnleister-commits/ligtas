@@ -137,12 +137,19 @@ class CenterDirectoryController extends Controller
             'purok' => ['nullable', 'string', 'max:100'],
             'capacity' => ['required', 'integer', 'min:1', 'max:100000'],
             'operating_status' => ['required', Rule::enum(CenterOperatingStatus::class)],
+            'lat' => ['required', 'numeric', 'between:-90,90'],
+            'lng' => ['required', 'numeric', 'between:-180,180'],
             'barangay_id' => ['nullable', 'integer', Rule::exists('barangays', 'id')],
+            'new_barangay' => ['nullable', 'string', 'max:120'],
             'services' => ['array'],
             'services.*' => ['integer', 'distinct', Rule::exists('center_services', 'id')],
         ]);
         $user = $request->user();
         $barangayId = $user->role === Role::BarangayAdmin ? $user->barangay_id : ($data['barangay_id'] ?? null);
+        $newBarangay = trim((string) ($data['new_barangay'] ?? ''));
+        if ($barangayId === null && $newBarangay !== '' && $user->role === Role::MunicipalAdmin) {
+            $barangayId = $this->findOrCreateBarangay($request, $newBarangay)->id;
+        }
         if ($barangayId === null) {
             throw ValidationException::withMessages(['barangay_id' => 'Select a barangay.']);
         }
@@ -159,6 +166,8 @@ class CenterDirectoryController extends Controller
                 'purok' => $data['purok'] ?? null,
                 'capacity' => $data['capacity'],
                 'operating_status' => $data['operating_status'],
+                'lat' => $data['lat'],
+                'lng' => $data['lng'],
                 'occupancy_people' => 0,
                 'occupancy_households' => 0,
                 'verified_at' => now(),
@@ -181,6 +190,49 @@ class CenterDirectoryController extends Controller
         $route = $user->role === Role::BarangayAdmin ? 'barangay.centers.index' : 'municipal.centers.index';
 
         return redirect()->route($route, ['selected' => $center->ulid])->with('status', 'Center created.');
+    }
+
+    public function storeBarangay(Request $request): RedirectResponse
+    {
+        $municipalityId = $request->user()->municipality_id;
+        $request->merge(['code' => $request->filled('code') ? Str::upper((string) $request->input('code')) : null]);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120', function (string $attribute, mixed $value, \Closure $fail) use ($municipalityId): void {
+                $taken = Barangay::query()
+                    ->where('municipality_id', $municipalityId)
+                    ->whereRaw('LOWER(name) = ?', [Str::lower(trim((string) $value))])
+                    ->exists();
+                if ($taken) {
+                    $fail('A barangay with this name already exists in your municipality.');
+                }
+            }],
+            'code' => ['nullable', 'string', 'max:10', 'alpha_dash', Rule::unique('barangays', 'code')->where('municipality_id', $municipalityId)],
+        ]);
+
+        $code = Str::upper(trim((string) ($data['code'] ?? '')));
+        if ($code === '') {
+            $code = $this->barangayCode($municipalityId, $data['name']);
+        }
+
+        $barangay = DB::transaction(function () use ($request, $municipalityId, $data, $code): Barangay {
+            $barangay = Barangay::query()->create([
+                'municipality_id' => $municipalityId,
+                'name' => trim($data['name']),
+                'code' => $code,
+            ]);
+            AuditEvent::query()->create([
+                'actor_id' => $request->user()->id,
+                'actor_role' => $request->user()->role->value,
+                'action' => 'barangay.created',
+                'subject_type' => Barangay::class,
+                'subject_id' => $barangay->id,
+                'ip' => $request->ip(),
+            ]);
+
+            return $barangay;
+        });
+
+        return redirect()->route('municipal.centers.index')->with('status', $barangay->name.' was added.');
     }
 
     public function assign(Request $request, EvacuationCenter $center): RedirectResponse
@@ -226,5 +278,50 @@ class CenterDirectoryController extends Controller
         });
 
         return redirect()->route('municipal.centers.index', ['selected' => $center->ulid])->with('status', 'Center assignment saved.');
+    }
+
+    private function findOrCreateBarangay(Request $request, string $name): Barangay
+    {
+        $municipalityId = $request->user()->municipality_id;
+        $name = trim($name);
+        $existing = Barangay::query()->where('municipality_id', $municipalityId)
+            ->whereRaw('LOWER(name) = ?', [Str::lower($name)])->first();
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        return DB::transaction(function () use ($request, $municipalityId, $name): Barangay {
+            $barangay = Barangay::query()->create([
+                'municipality_id' => $municipalityId,
+                'name' => $name,
+                'code' => $this->barangayCode($municipalityId, $name),
+            ]);
+            AuditEvent::query()->create([
+                'actor_id' => $request->user()->id,
+                'actor_role' => $request->user()->role->value,
+                'action' => 'barangay.created',
+                'subject_type' => Barangay::class,
+                'subject_id' => $barangay->id,
+                'ip' => $request->ip(),
+            ]);
+
+            return $barangay;
+        });
+    }
+
+    private function barangayCode(int $municipalityId, string $name): string
+    {
+        $words = preg_split('/\s+/', trim($name)) ?: [];
+        $base = preg_replace('/[^A-Z0-9]/', '', Str::upper(implode('', array_map(fn (string $word): string => Str::substr($word, 0, 1), $words)))) ?? '';
+        if (strlen($base) < 2) {
+            $base = preg_replace('/[^A-Z0-9]/', '', Str::upper(Str::substr($name, 0, 3))) ?? '';
+        }
+        $base = $base !== '' ? $base : 'BRGY';
+        $code = $base;
+        for ($n = 2; Barangay::query()->where('municipality_id', $municipalityId)->where('code', $code)->exists(); $n++) {
+            $code = $base.$n;
+        }
+
+        return $code;
     }
 }

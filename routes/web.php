@@ -87,6 +87,8 @@ Route::middleware('role:resident')->group(function (): void {
         ->middleware('role:municipal_admin')->name('municipal.centers.index');
     Route::post('/municipal/centers', [CenterDirectoryController::class, 'store'])
         ->middleware('role:municipal_admin')->name('municipal.centers.store');
+    Route::post('/municipal/barangays', [CenterDirectoryController::class, 'storeBarangay'])
+        ->middleware('role:municipal_admin')->name('municipal.barangays.store');
     Route::post('/municipal/centers/{center}/assign', [CenterDirectoryController::class, 'assign'])
         ->middleware('role:municipal_admin')->name('municipal.centers.assign');
     Route::get('/municipal/evacuees', [EvacueeController::class, 'municipal'])
@@ -98,7 +100,7 @@ Route::middleware('role:resident')->group(function (): void {
     Route::post('/municipal/incidents/{incident}', [IncidentController::class, 'update'])
         ->middleware('role:municipal_admin')->name('municipal.incidents.update');
     Route::get('/municipal/reports', [PortalOverviewController::class, 'municipalReports'])
-        ->middleware('role:municipal_admin')->name('municipal.reports.index');
+         ->middleware('role:municipal_admin')->name('municipal.reports.index');
     Route::get('/municipal/reports/export', [ReportExportController::class, 'municipal'])
         ->middleware('role:municipal_admin')->name('municipal.reports.export');
     Route::post('/municipal/concerns/{concern}', [ConcernManagementController::class, 'municipal'])

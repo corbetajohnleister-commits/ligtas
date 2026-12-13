@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Enums\CenterOperatingStatus;
-use App\Models\Barangay;
 use App\Models\CenterService;
 use App\Models\EvacuationCenter;
 use App\Models\Municipality;
@@ -24,34 +23,36 @@ class ReferenceCentersSeeder extends Seeder
         $this->call(GeographySeeder::class);
 
         DB::transaction(function (): void {
-            $municipality = Municipality::query()->where('code', 'MALISBONG')->firstOrFail();
-            $barangays = Barangay::query()->where('municipality_id', $municipality->id)->get()->keyBy('code');
+            $municipality = Municipality::query()->where('code', 'Mainit')->firstOrFail();
+            $barangays = collect(array_keys(GeographySeeder::DEMO_BARANGAYS))
+                ->mapWithKeys(fn (string $code): array => [$code => GeographySeeder::demoBarangay($municipality, $code)]);
             $serviceIds = [];
 
+            // TODO: adjust these slugs/labels to match what your tests and UI expect.
             foreach ([
-                'medical_desk' => 'Medical desk',
-                'food_water' => 'Food and water',
-                'toilets' => 'Toilets',
-                'accessible_entrance' => 'Accessible entrance',
-                'accessible_toilet' => 'Accessible toilet',
-                'step_free_entry' => 'Step-free entry',
+                'water' => 'Drinking water',
+                'food' => 'Food distribution',
+                'medical' => 'First aid / medical',
+                'power' => 'Electricity / charging',
+                'sanitation' => 'Toilets and sanitation',
+                'sleeping' => 'Sleeping area',
             ] as $slug => $label) {
                 $serviceIds[$slug] = CenterService::query()->updateOrCreate(['slug' => $slug], ['label' => $label])->id;
             }
 
             $verifiedAt = Carbon::parse(config('ligtas.demo_now') ?? 'now', config('ligtas.timezone'));
             foreach ([
-                ['P', 'EC-P01', 'Malisbong Central School', 500, 320, 80, 'Marissa D. Lim', '+639175550182', 7.1262, 124.8112],
-                ['P', 'EC-P02', 'Malisbong Sports Complex', 600, 480, 120, null, null, 7.1318, 124.8171],
-                ['SI', 'EC-SI01', 'Barangay San Isidro Hall', 300, 120, 30, null, null, 7.1440, 124.8300],
-                ['SA', 'EC-SA01', 'Coastal Elementary School', 400, 336, 84, null, null, 7.1130, 124.8380],
-                ['R', 'EC-R01', 'Rizal National High School', 350, 100, 25, null, null, 7.1500, 124.8020],
-            ] as [$code, $reference, $name, $capacity, $people, $households, $lead, $mobile, $lat, $lng]) {
+               ['P', 'EC-P01', 'Mainit Central School', 500, 320, 80, 'Marissa D. Lim', '+639175550182', 9.5385, 125.5232],
+                ['P', 'EC-P02', 'Mainit Sports Complex', 600, 480, 120, null, null, 9.5410, 125.5260],
+                ['SI', 'EC-SI01', 'Barangay San Isidro Hall', 300, 120, 30, null, null, 9.5450, 125.5200],
+                ['SA', 'EC-SA01', 'Coastal Elementary School', 400, 336, 84, null, null, 9.5360, 125.5290],
+                ['R', 'EC-R01', 'Rizal National High School', 350, 100, 25, null, null, 9.5405, 125.5185],
+                ] as [$code, $reference, $name, $capacity, $people, $households, $lead, $mobile, $lat, $lng]) {
                 $barangay = $barangays->get($code);
                 $center = EvacuationCenter::query()->firstOrCreate(['reference' => $reference], [
                     'barangay_id' => $barangay->id,
                     'name' => $name,
-                    'address' => $barangay->name.', Malisbong',
+                    'address' => $barangay->name.', Mainit',
                     'capacity' => $capacity,
                     'operating_status' => CenterOperatingStatus::Active,
                     'lead_name' => $lead,

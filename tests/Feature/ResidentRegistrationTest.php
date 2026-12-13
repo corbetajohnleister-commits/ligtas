@@ -8,10 +8,8 @@ use App\Enums\Role;
 use App\Models\Barangay;
 use App\Models\Municipality;
 use App\Models\User;
-use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class ResidentRegistrationTest extends TestCase
@@ -35,7 +33,6 @@ class ResidentRegistrationTest extends TestCase
     {
         $municipality = Municipality::factory()->create();
         $barangay = Barangay::factory()->create(['municipality_id' => $municipality->id]);
-        Notification::fake();
         $this->app->bind(UncompromisedVerifier::class, fn () => new class implements UncompromisedVerifier
         {
             public function verify($data): bool
@@ -55,7 +52,7 @@ class ResidentRegistrationTest extends TestCase
             'password_confirmation' => 'Strong!TestPass123',
             'consent' => '1',
             'role' => Role::MunicipalAdmin->value,
-        ])->assertRedirect(route('verification.notice'));
+        ])->assertRedirect(route('resident.home'));
 
         $user = User::query()->where('email', 'maria@example.com')->firstOrFail();
         $this->assertSame(Role::Resident, $user->role);
@@ -64,7 +61,7 @@ class ResidentRegistrationTest extends TestCase
         $this->assertDatabaseHas('households', ['owner_user_id' => $user->id]);
         $this->assertDatabaseHas('household_members', ['full_name' => 'Maria Santos', 'is_head' => 1]);
         $this->assertNotSame('24 Mabini Street', $user->residentProfile->getRawOriginal('address'));
-        Notification::assertSentTo($user, VerifyEmail::class);
+        $this->assertNotNull($user->email_verified_at);
     }
 
     public function test_registration_rejects_a_barangay_from_another_municipality(): void

@@ -12,6 +12,7 @@ use App\Services\CapacityCalculator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -41,11 +42,20 @@ class CenterFinderController extends Controller
             'barangay' => ['nullable', 'string', 'max:30'],
             'status' => ['nullable', Rule::in(['open', 'near', 'all'])],
             'selected' => ['nullable', 'string', 'max:26'],
+            'lat' => ['nullable', 'numeric', 'between:-90,90', 'required_with:lng'],
+            'lng' => ['nullable', 'numeric', 'between:-180,180', 'required_with:lat'],
         ]);
+
+        // Resident's location (only when they chose "find nearest")
+        $origin = isset($filters['lat'], $filters['lng'])
+            ? [(float) $filters['lat'], (float) $filters['lng']]
+            : null;
+
         $status = $filters['status'] ?? 'open';
         $defaultBarangay = $resident !== null
             ? Barangay::query()->whereKey($resident->barangay_id)->value('ulid') : 'all';
-        $barangay = $filters['barangay'] ?? $defaultBarangay;
+        // When sorting by distance, search the whole municipality instead of one barangay
+        $barangay = $filters['barangay'] ?? ($origin !== null ? 'all' : $defaultBarangay);
 
         $query = EvacuationCenter::query()->with(['barangay', 'services']);
         if ($resident !== null) {
@@ -73,7 +83,30 @@ class CenterFinderController extends Controller
         $selected = isset($filters['selected'])
             ? (clone $query)->where('ulid', $filters['selected'])->firstOrFail()
             : null;
-        $centers = $query->orderBy('name')->paginate(9)->withQueryString();
+
+        if ($origin !== null) {
+            // Nearest first. Centers without coordinates go to the end.
+            $ranked = $query->get()
+                ->each(fn (EvacuationCenter $center) => $center->setAttribute(
+                    'distance_km',
+                    $center->lat === null || $center->lng === null
+                        ? null
+                        : $this->distanceKm($origin[0], $origin[1], (float) $center->lat, (float) $center->lng)
+                ))
+                ->sortBy(fn (EvacuationCenter $center) => $center->getAttribute('distance_km') ?? INF)
+                ->values();
+            $page = LengthAwarePaginator::resolveCurrentPage();
+            $centers = new LengthAwarePaginator(
+                $ranked->forPage($page, 9)->values(),
+                $ranked->count(),
+                9,
+                $page,
+                ['path' => $request->url(), 'query' => $request->query()]
+            );
+        } else {
+            $centers = $query->orderBy('name')->paginate(9)->withQueryString();
+        }
+
         $selected ??= $centers->first();
         $barangays = Barangay::query()
             ->when($resident !== null, fn (Builder $scope): Builder => $scope->where('municipality_id', $resident->municipality_id))
@@ -87,6 +120,18 @@ class CenterFinderController extends Controller
             'status' => $status,
             'search' => $search,
             'capacity' => $capacity,
+            'origin' => $origin,
         ]);
+    }
+
+    /** Straight-line distance in kilometres (Haversine). */
+    private function distanceKm(float $lat1, float $lng1, float $lat2, float $lng2): float
+    {
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLng = deg2rad($lng2 - $lng1);
+        $a = sin($dLat / 2) ** 2
+            + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLng / 2) ** 2;
+
+        return 6371 * 2 * atan2(sqrt($a), sqrt(1 - $a));
     }
 }

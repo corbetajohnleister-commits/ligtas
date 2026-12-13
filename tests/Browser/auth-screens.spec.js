@@ -34,7 +34,7 @@ test('registration shows municipality, barangay and consent links', async ({ pag
     await page.setViewportSize({ width: 1440, height: 1008 });
     await page.goto('/register');
     await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
-    await expect(page.locator('#municipality_id')).toContainText('Malisbong');
+    await expect(page.locator('#municipality_id')).toContainText('Mainit');
     await expect(page.locator('#barangay_id')).toContainText('Poblacion');
     await page.screenshot({ path: 'test-results/register-resident.png' });
     await page.route('**/municipalities/test-municipality/barangays', route => route.fulfill({

@@ -31,3 +31,7 @@ if (municipalitySelect && barangaySelect) {
         }
     });
 }
+
+if (document.getElementById('live-map')) {
+    import('./live-map');
+}

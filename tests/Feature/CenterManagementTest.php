@@ -103,7 +103,8 @@ class CenterManagementTest extends TestCase
 
         $this->actingAs($barangayAdmin)->post(route('barangay.centers.store'), [
             'name' => 'New Gym', 'address' => 'Purok 1', 'capacity' => 50,
-            'operating_status' => 'active', 'barangay_id' => $second->id,
+            'operating_status' => 'active', 'barangay_id' => $second->id, 'lat' => 9.5400,
+            'lng' => 125.5220,
         ])->assertRedirect();
         $center = EvacuationCenter::query()->where('name', 'New Gym')->firstOrFail();
         $this->assertSame($first->id, $center->barangay_id);
@@ -131,6 +132,25 @@ class CenterManagementTest extends TestCase
         $this->assertSame($second->id, $center->fresh()->barangay_id);
     }
 
+
+        public function test_municipal_admin_can_add_barangays_to_own_municipality(): void
+    {
+        $municipality = Municipality::factory()->create();
+        $admin = $this->admin($municipality, Role::MunicipalAdmin);
+
+        $this->actingAs($admin)->post(route('municipal.barangays.store'), ['name' => 'Hacienda'])
+            ->assertRedirect(route('municipal.centers.index'));
+        $barangay = Barangay::query()->where('name', 'Hacienda')->firstOrFail();
+        $this->assertSame($municipality->id, $barangay->municipality_id);
+        $this->assertNotSame('', $barangay->code);
+        $this->assertDatabaseHas('audit_events', ['action' => 'barangay.created', 'subject_id' => $barangay->id]);
+
+        $this->post(route('municipal.barangays.store'), ['name' => 'hacienda'])->assertSessionHasErrors('name');
+
+        $barangayAdmin = $this->admin($municipality, Role::BarangayAdmin, $barangay);
+        $this->actingAs($barangayAdmin)->post(route('municipal.barangays.store'), ['name' => 'Other'])->assertForbidden();
+    }
+
     private function admin(Municipality $municipality, Role $role, ?Barangay $barangay = null): User
     {
         return User::factory()->create([
@@ -151,4 +171,26 @@ class CenterManagementTest extends TestCase
             'version' => $center->version,
         ];
     }
+
+        public function test_municipal_admin_can_create_a_center_with_a_new_barangay(): void
+    {
+        $municipality = Municipality::factory()->create();
+        $admin = $this->admin($municipality, Role::MunicipalAdmin);
+
+        $this->actingAs($admin)->post(route('municipal.centers.store'), [
+            'name' => 'Hacienda Gym', 'address' => 'Purok 1', 'capacity' => 80,
+            'operating_status' => 'active', 'new_barangay' => 'Hacienda', 'lat' => 9.5400,
+            'lng' => 125.5220,
+        ])->assertRedirect();
+
+        $barangay = Barangay::query()->where('name', 'Hacienda')->firstOrFail();
+        $this->assertSame($municipality->id, $barangay->municipality_id);
+        $this->assertDatabaseHas('evacuation_centers', ['name' => 'Hacienda Gym', 'barangay_id' => $barangay->id]);
+
+        $this->post(route('municipal.centers.store'), [
+            'name' => 'Hacienda Hall', 'address' => 'Purok 2', 'capacity' => 50,
+            'operating_status' => 'active', 'new_barangay' => 'hacienda',
+        ])->assertRedirect();
+        $this->assertSame(1, Barangay::query()->where('municipality_id', $municipality->id)->count());
+    }   
 }

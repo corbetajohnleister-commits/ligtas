@@ -10,22 +10,31 @@ use Illuminate\Database\Seeder;
 
 class GeographySeeder extends Seeder
 {
+    /** Demo-only barangays, created on demand by the demo seeders. The codes are internal keys. */
+    public const DEMO_BARANGAYS = [
+        'P' => 'Quezon (Pob.)',
+        'SI' => 'San Isidro',
+        'SA' => 'San Francisco',
+        'R' => 'Magsaysay (Pob.)',
+    ];
+
     public function run(): void
     {
         if (! app()->environment(['local', 'testing', 'demo'])) {
             throw new \RuntimeException('Geography seeds are restricted to demo environments.');
         }
 
-        $municipality = Municipality::updateOrCreate(
-            ['code' => 'MALISBONG'],
-            ['name' => 'Malisbong', 'timezone' => 'Asia/Manila'],
+        Municipality::updateOrCreate(
+            ['code' => 'Mainit'],
+            ['name' => 'Mainit', 'timezone' => 'Asia/Manila'],
         );
+    }
 
-        foreach (['P' => 'Poblacion', 'SI' => 'San Isidro', 'SA' => 'Salvacion', 'R' => 'Rizal'] as $code => $name) {
-            Barangay::updateOrCreate(
-                ['municipality_id' => $municipality->id, 'code' => $code],
-                ['name' => $name],
-            );
-        }
+    public static function demoBarangay(Municipality $municipality, string $code): Barangay
+    {
+        return Barangay::updateOrCreate(
+            ['municipality_id' => $municipality->id, 'code' => $code],
+            ['name' => self::DEMO_BARANGAYS[$code]],
+        );
     }
 }

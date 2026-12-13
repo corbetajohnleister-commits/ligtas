@@ -11,13 +11,25 @@
         <div class="ui-card p-5"><p class="text-xs text-muted">Households</p><strong class="font-heading mt-2 block text-3xl">{{ number_format($households) }}</strong></div>
         <div class="ui-card p-5"><p class="text-xs text-muted">Available spaces</p><strong class="font-heading mt-2 block text-3xl">{{ number_format(max(0, $capacity - $people)) }}</strong></div>
     </div>
-    @if($section === 'map')<section class="ui-card mt-6 overflow-hidden"><div class="border-b p-5"><h2 class="font-heading text-xl font-bold">Center status map</h2><p class="mt-1 text-xs text-muted">Illustrative positions for the fictional Malisbong demo. Select a marker for live center details.</p></div>
-        @if($mapPoints->isNotEmpty())<div class="relative h-[380px] overflow-hidden bg-slate-100">
-            <svg aria-hidden="true" viewBox="0 0 1000 380" preserveAspectRatio="none" class="absolute inset-0 size-full"><rect width="1000" height="380" fill="#edf5f3"/><path d="M0 50C130 95 205 18 365 70S620 145 1000 30M0 250C160 190 275 295 430 225S705 140 1000 270" fill="none" stroke="#d2e3dc" stroke-width="38"/><path d="M-10 315C150 280 240 332 420 295S740 320 1010 160" fill="none" stroke="#afd6df" stroke-width="24"/><path d="M70 0L260 380M360 0L550 380M720 0L910 380M0 150L1000 95M0 330L1000 275" fill="none" stroke="#ffffff" stroke-width="8"/></svg>
-            @foreach($mapPoints as $point)<a href="{{ request()->fullUrlWithQuery(['selected' => $point['center']->ulid]) }}" style="left: {{ $point['x'] }}%; top: {{ $point['y'] }}%" class="absolute z-10 flex size-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white text-xs font-bold text-white shadow-md {{ $selectedCenter?->id === $point['center']->id ? 'bg-primary ring-4 ring-primary/30' : ($point['center']->occupancy_people >= $point['center']->capacity ? 'bg-danger' : 'bg-emerald-600') }}" aria-label="Select {{ $point['center']->name }}">{{ $loop->iteration }}</a>@endforeach
-            <p class="absolute bottom-3 left-3 rounded bg-white/90 px-3 py-2 text-xs font-semibold text-slate-700">Illustrative demo layout &middot; No route guidance</p>
-        </div>
-        @else<div class="p-5 text-sm text-muted">No center coordinates have been recorded in this scope.</div>@endif
+    @if($section === 'map')<section class="ui-card mt-6 overflow-hidden"><div class="border-b p-5"><h2 class="font-heading text-xl font-bold">Center status map</h2><p class="mt-1 text-xs text-muted">Illustrative positions for the fictional Mainit demo. Select a marker for live center details.</p></div>
+        @if($mapPoints->isNotEmpty())
+        @php
+            $markers = $mapPoints->map(fn (array $point): array => [
+                'name' => $point['center']->name,
+                'barangay' => $point['center']->barangay->name,
+                'lat' => (float) $point['center']->lat,
+                'lng' => (float) $point['center']->lng,
+                'people' => $point['center']->occupancy_people,
+                'capacity' => $point['center']->capacity,
+                'status' => $point['center']->operating_status->value,
+                'selected' => $selectedCenter?->id === $point['center']->id,
+                'url' => request()->fullUrlWithQuery(['selected' => $point['center']->ulid]),
+            ])->values();
+        @endphp
+        <div id="live-map" data-markers="{{ $markers->toJson() }}" class="isolate h-[380px] bg-slate-100" role="region" aria-label="Center status map"></div>
+        <ul class="sr-only">@foreach($mapPoints as $point)<li><a href="{{ request()->fullUrlWithQuery(['selected' => $point['center']->ulid]) }}" aria-label="Select {{ $point['center']->name }}">{{ $point['center']->name }}</a></li>@endforeach</ul>
+        <p class="border-t px-5 py-2 text-xs font-semibold text-slate-700">Illustrative demo layout &middot; No route guidance &middot; <span class="font-normal">Green: available, red: full, amber: standby, gray: closed, blue: selected</span></p>
+            @else<div class="p-5 text-sm text-muted">No center coordinates have been recorded in this scope.</div>@endif
         @if($selectedCenter)<div class="grid gap-3 border-t p-5 sm:grid-cols-3"><div><p class="text-xs text-muted">Selected center</p><strong class="font-heading">{{ $selectedCenter->name }}</strong><p class="text-xs">{{ $selectedCenter->barangay->name }}</p></div><div><p class="text-xs text-muted">Occupancy</p><strong class="font-heading">{{ $selectedCenter->occupancy_people }} / {{ $selectedCenter->capacity }}</strong><p class="text-xs">{{ $selectedCenter->occupancy_households }} households</p></div><div><p class="text-xs text-muted">Status</p><strong class="font-heading">{{ ucfirst($selectedCenter->operating_status->value) }}</strong><p class="text-xs">{{ max(0, $selectedCenter->capacity - $selectedCenter->occupancy_people) }} spaces available</p></div></div>@endif
     </section>@endif
     @if($section === 'map')<section class="mt-6 grid gap-4"><h2 class="font-heading text-xl font-bold">Reported incidents</h2>

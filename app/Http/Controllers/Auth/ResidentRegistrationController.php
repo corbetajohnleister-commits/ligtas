@@ -38,12 +38,13 @@ class ResidentRegistrationController extends Controller
                 ])->all(),
                 
         ]);
-        $user->forceFill(['email_verified_at' => now()])->save();
+        
     }
 
     public function store(StoreResidentAccountRequest $request, CreateNewUser $create): RedirectResponse
     {
         $user = $create->create($request->validated());
+        $user->forceFill(['email_verified_at' => now()])->save();
 
         event(new Registered($user));
         Auth::login($user);

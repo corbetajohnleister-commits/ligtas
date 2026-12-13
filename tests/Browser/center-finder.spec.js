@@ -10,7 +10,7 @@ test('public center finder filters live seeded centers', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1008 });
     await page.goto('/centers');
     await expect(page.getByText('5 centers found')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Malisbong Central School' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Mainit Central School' })).toBeVisible();
     await page.screenshot({ path: 'test-results/center-finder-public.png' });
 
     await page.getByLabel('Status').selectOption('near');

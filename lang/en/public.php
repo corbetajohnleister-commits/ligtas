@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'centers_detail' => 'Official evacuation centers in Malisbong.',
+    'centers_detail' => 'Official evacuation centers in Mainit.',
     'centers_empty' => 'No verified center information is available yet.',
     'portal_empty' => 'No operational information is available yet.',
     'legal_eyebrow' => 'ACCOUNT INFORMATION',

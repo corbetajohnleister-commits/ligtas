@@ -34,7 +34,7 @@ class ReferenceHouseholdsSeeder extends Seeder
         $this->call(ReferenceCentersSeeder::class);
 
         DB::transaction(function (): void {
-            $municipality = Municipality::query()->where('code', 'MALISBONG')->firstOrFail();
+            $municipality = Municipality::query()->where('code', 'Mainit')->firstOrFail();
             $barangays = Barangay::query()->where('municipality_id', $municipality->id)->get()->keyBy('code');
             $admins = $this->admins($municipality, $barangays);
             $centers = EvacuationCenter::query()->get()->keyBy('reference');
@@ -60,7 +60,7 @@ class ReferenceHouseholdsSeeder extends Seeder
                     $household = $existing ?? Household::query()->create([
                         'reference' => $householdReference,
                         'barangay_id' => $barangay->id,
-                        'address' => 'Purok 2, '.$barangay->name.', Malisbong',
+                        'address' => 'Purok 2, '.$barangay->name.', Mainit',
                         'purok' => 'Purok 2',
                     ]);
 

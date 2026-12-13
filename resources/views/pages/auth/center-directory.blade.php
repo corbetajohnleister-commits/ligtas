@@ -46,16 +46,90 @@
             @else<p class="text-sm text-muted">Select a center to see its details.</p>@endif
         </aside>
     </div>
+    @if($role->value === 'municipal_admin')
+    <section class="ui-card mt-6 p-5"><h2 class="font-heading text-xl font-bold">Add barangay</h2>
+        <form method="POST" action="{{ route('municipal.barangays.store') }}" class="mt-4 grid gap-4 md:grid-cols-2">@csrf
+            <label class="text-xs font-bold">Barangay name<input name="name" required maxlength="120" class="auth-input mt-2 !pr-3"></label>
+            <label class="text-xs font-bold">Code (optional)<input name="code" maxlength="10" class="auth-input mt-2 !pr-3"></label>
+            <button type="submit" class="ui-button ui-button-primary md:w-fit">Add barangay</button>
+        </form>
+    </section>
+    @endif
     <section class="ui-card mt-6 p-5"><h2 class="font-heading text-xl font-bold">Create evacuation center</h2>
         <form method="POST" action="{{ $role->value === 'barangay_admin' ? route('barangay.centers.store') : route('municipal.centers.store') }}" class="mt-4 grid gap-4 md:grid-cols-2">@csrf
-            <label class="text-xs font-bold">Center name<input name="name" required maxlength="150" class="auth-input mt-2 !pr-3"></label>
-            <label class="text-xs font-bold">Address<input name="address" required maxlength="255" class="auth-input mt-2 !pr-3"></label>
-            <label class="text-xs font-bold">Purok<input name="purok" maxlength="100" class="auth-input mt-2 !pr-3"></label>
-            @if($role->value === 'municipal_admin')<label class="text-xs font-bold">Barangay<select name="barangay_id" required class="auth-input mt-2 !pr-3"><option value="">Select barangay</option>@foreach($barangays as $barangay)<option value="{{ $barangay->id }}">{{ $barangay->name }}</option>@endforeach</select></label>@endif
-            <label class="text-xs font-bold">Capacity<input name="capacity" type="number" min="1" required class="auth-input mt-2 !pr-3"></label>
-            <label class="text-xs font-bold">Status<select name="operating_status" class="auth-input mt-2 !pr-3"><option value="active">Active</option><option value="standby">Standby</option><option value="closed">Closed</option></select></label>
-            <fieldset class="md:col-span-2"><legend class="text-xs font-bold">Services</legend><div class="mt-2 flex flex-wrap gap-3">@foreach($services as $service)<label class="flex items-center gap-2 text-xs"><input type="checkbox" name="services[]" value="{{ $service->id }}">{{ $service->label }}</label>@endforeach</div></fieldset>
+            <label class="text-xs font-bold">Center name<input name="name" required maxlength="150" value="{{ old('name') }}" class="auth-input mt-2 !pr-3"></label>
+            <label class="text-xs font-bold">Address<input name="address" required maxlength="255" value="{{ old('address') }}" class="auth-input mt-2 !pr-3"></label>
+            <label class="text-xs font-bold">Purok<input name="purok" maxlength="100" value="{{ old('purok') }}" class="auth-input mt-2 !pr-3"></label>
+            @if($role->value === 'municipal_admin')
+                <label class="text-xs font-bold">Barangay<select name="barangay_id" class="auth-input mt-2 !pr-3"><option value="">{{ $barangays->isEmpty() ? 'No barangays yet' : 'Select barangay' }}</option>@foreach($barangays as $barangay)<option value="{{ $barangay->id }}" @selected((string) old('barangay_id') === (string) $barangay->id)>{{ $barangay->name }}</option>@endforeach</select></label>
+                <label class="text-xs font-bold">Or type a new barangay<input name="new_barangay" maxlength="120" value="{{ old('new_barangay') }}" placeholder="Used only if none is selected" class="auth-input mt-2 !pr-3"></label>
+            @endif
+            <label class="text-xs font-bold">Capacity<input name="capacity" type="number" min="1" required value="{{ old('capacity') }}" class="auth-input mt-2 !pr-3"></label>
+            <label class="text-xs font-bold">Status<select name="operating_status" class="auth-input mt-2 !pr-3"><option value="active" @selected(old('operating_status') === 'active')>Active</option><option value="standby" @selected(old('operating_status') === 'standby')>Standby</option><option value="closed" @selected(old('operating_status') === 'closed')>Closed</option></select></label>
+
+            <div class="md:col-span-2">
+                <p class="text-xs font-bold">Location on map</p>
+                <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+                <div id="center-picker" class="mt-2 h-80 w-full rounded-lg border" role="application" aria-label="Click the map to set the center location"></div>
+                <div class="mt-2 flex flex-wrap items-center gap-3">
+                    <button type="button" id="use-my-location" class="ui-button">Use my current location</button>
+                    <p class="text-xs text-muted">Click the map or drag the pin to the exact spot. The center appears on the live map as soon as it is saved.</p>
+                </div>
+            </div>
+            <label class="text-xs font-bold">Latitude<input id="center-lat" name="lat" type="number" step="any" min="-90" max="90" required value="{{ old('lat') }}" class="auth-input mt-2 !pr-3"></label>
+            <label class="text-xs font-bold">Longitude<input id="center-lng" name="lng" type="number" step="any" min="-180" max="180" required value="{{ old('lng') }}" class="auth-input mt-2 !pr-3"></label>
+
+            <fieldset class="md:col-span-2"><legend class="text-xs font-bold">Services</legend><div class="mt-2 flex flex-wrap gap-3">@foreach($services as $service)<label class="flex items-center gap-2 text-xs"><input type="checkbox" name="services[]" value="{{ $service->id }}" @checked(in_array($service->id, old('services', [])))>{{ $service->label }}</label>@endforeach</div></fieldset>
             <button type="submit" class="ui-button ui-button-primary">Create center</button>
         </form>
+
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+        <script>
+        (function () {
+            const latInput = document.getElementById('center-lat');
+            const lngInput = document.getElementById('center-lng');
+            const fallback = [9.5400, 125.5220]; // Mainit area
+            const hasValue = latInput.value !== '' && lngInput.value !== '';
+            const start = hasValue ? [parseFloat(latInput.value), parseFloat(lngInput.value)] : fallback;
+
+            const map = L.map('center-picker').setView(start, hasValue ? 17 : 14);
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(map);
+
+            let marker = null;
+
+            function setPoint(latlng, zoom) {
+                latInput.value = latlng.lat.toFixed(7);
+                lngInput.value = latlng.lng.toFixed(7);
+                if (!marker) {
+                    marker = L.marker(latlng, { draggable: true }).addTo(map);
+                    marker.on('dragend', () => setPoint(marker.getLatLng()));
+                } else {
+                    marker.setLatLng(latlng);
+                }
+                if (zoom) map.setView(latlng, zoom);
+            }
+
+            if (hasValue) setPoint(L.latLng(start[0], start[1]));
+            map.on('click', e => setPoint(e.latlng));
+
+            function fromInputs() {
+                const lat = parseFloat(latInput.value), lng = parseFloat(lngInput.value);
+                if (!isNaN(lat) && !isNaN(lng)) setPoint(L.latLng(lat, lng), 17);
+            }
+            latInput.addEventListener('change', fromInputs);
+            lngInput.addEventListener('change', fromInputs);
+
+            document.getElementById('use-my-location').addEventListener('click', () => {
+                if (!navigator.geolocation) { alert('Your browser cannot share location. Click the map instead.'); return; }
+                navigator.geolocation.getCurrentPosition(
+                    p => setPoint(L.latLng(p.coords.latitude, p.coords.longitude), 17),
+                    () => alert('Could not get your location. Click the map instead.')
+                );
+            });
+        })();
+        </script>
     </section>
 </x-layouts.app>

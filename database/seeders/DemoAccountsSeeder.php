@@ -31,8 +31,8 @@ class DemoAccountsSeeder extends Seeder
         $this->call(GeographySeeder::class);
 
         DB::transaction(function () use ($passwords): void {
-            $municipality = Municipality::query()->where('code', 'MALISBONG')->firstOrFail();
-            $barangay = Barangay::query()->where('municipality_id', $municipality->id)->where('code', 'P')->firstOrFail();
+            $municipality = Municipality::query()->where('code', 'Mainit')->firstOrFail();
+            $barangay = GeographySeeder::demoBarangay($municipality, 'P');
 
             $resident = User::query()->where('email', 'demo.resident@ligtas.test')->first();
             if ($resident === null) {
@@ -42,7 +42,7 @@ class DemoAccountsSeeder extends Seeder
                     'mobile' => '+639170000001',
                     'municipality_id' => $municipality->id,
                     'barangay_id' => $barangay->id,
-                    'address' => 'Demo address, Poblacion',
+                    'address' => 'Demo address, Quezon',
                     'password' => $passwords['resident'],
                 ]);
                 $resident->forceFill(['email_verified_at' => now()])->save();

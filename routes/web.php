@@ -38,10 +38,10 @@ Route::middleware('guest')->group(function (): void {
 
 Route::middleware(['auth', 'active', 'session.limits'])->group(function (): void {
     Route::get('/resident/home', [PortalOverviewController::class, 'resident'])
-        ->middleware(['verified', 'role:resident'])->name('resident.home');
-    Route::get('/resident/centers', [CenterFinderController::class, 'resident'])
-        ->middleware(['verified', 'role:resident'])->name('resident.centers.index');
-    Route::middleware(['verified', 'role:resident'])->group(function (): void {
+    ->middleware('role:resident')->name('resident.home');
+Route::get('/resident/centers', [CenterFinderController::class, 'resident'])
+    ->middleware('role:resident')->name('resident.centers.index');
+Route::middleware('role:resident')->group(function (): void {
         Route::get('/resident/alerts', [AlertController::class, 'resident'])->name('resident.alerts.index');
         Route::get('/resident/alerts/{alert}', [AlertController::class, 'show'])->name('resident.alerts.show');
         Route::post('/resident/alerts/{alert}/acknowledge', [AlertController::class, 'acknowledge'])->name('resident.alerts.acknowledge');

@@ -7,7 +7,6 @@ namespace App\Models;
 use App\Enums\AccountStatus;
 use App\Enums\Role;
 use Database\Factories\UserFactory;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -24,7 +23,8 @@ use Illuminate\Support\Str;
  */
 #[Fillable(['name', 'email', 'mobile', 'password', 'municipality_id', 'barangay_id', 'terms_version', 'consented_at'])]
 #[Hidden(['password', 'remember_token', 'mobile', 'last_login_ip'])]
-class User extends Authenticatable implements MustVerifyEmail
+
+class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;

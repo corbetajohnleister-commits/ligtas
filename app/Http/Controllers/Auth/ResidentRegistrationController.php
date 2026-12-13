@@ -34,8 +34,11 @@ class ResidentRegistrationController extends Controller
                         'id' => $barangay->id,
                         'name' => $barangay->name,
                     ])->values()->all(),
+                    
                 ])->all(),
+                
         ]);
+        $user->forceFill(['email_verified_at' => now()])->save();
     }
 
     public function store(StoreResidentAccountRequest $request, CreateNewUser $create): RedirectResponse
@@ -46,6 +49,6 @@ class ResidentRegistrationController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('verification.notice');
+        return redirect()->route('resident.home');
     }
 }

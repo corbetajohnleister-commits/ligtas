@@ -1,4 +1,8 @@
-# Ligtas Emergency Management System
+# Project Title:
+"Local Government Evacuation Center Monitoring System"
+#Group Member:
+Corbeta, Johbleister
+Saura, Emmylou A.
 
 Ligtas is a Laravel emergency management application with Resident, Barangay Admin, and Municipal Admin portals. The sidebar destinations are routed to live pages for households, evacuation centers, evacuees, alerts, concerns, resources, reports, and center status. The local demo database includes reference centers, evacuees, alerts, and stock.
 

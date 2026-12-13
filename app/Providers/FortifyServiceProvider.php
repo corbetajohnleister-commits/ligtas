@@ -79,13 +79,10 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::updateUserPasswordsUsing(UpdateUserPassword::class);
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
 
-        RateLimiter::for('login', function (Request $request): array {
-            $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
+        RateLimiter::for('registration', function (Request $request): Limit {
+            $limit = app()->environment(['local', 'demo']) ? 100 : 5;
 
-            return [
-                Limit::perMinute(5)->by($throttleKey),
-                Limit::perMinute(20)->by('ip:'.$request->ip()),
-            ];
+            return Limit::perHour($limit)->by($request->ip());
         });
 
         RateLimiter::for('registration', function (Request $request): Limit {

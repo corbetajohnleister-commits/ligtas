@@ -4,28 +4,28 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Services\CapacityCalculator;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
-        $this->app->bind(CapacityCalculator::class, fn (): CapacityCalculator => new CapacityCalculator(config('ligtas.near_capacity_percent')));
+        //
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        Model::shouldBeStrict(! app()->isProduction());
+        RateLimiter::for('login', function (Request $request): array {
+            $key = Str::transliterate(Str::lower((string) $request->input('email')).'|'.$request->ip());
 
-        Auth::guard('web')->setRememberDuration(config('ligtas.remember_minutes'));
+            return [
+                Limit::perMinute(5)->by($key),
+                Limit::perMinute(20)->by('ip:'.$request->ip()),
+            ];
+        });
     }
 }
